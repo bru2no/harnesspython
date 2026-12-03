@@ -1,0 +1,90 @@
+[project]
+name = "meu-projeto-django"
+version = "0.1.0"
+description = "Projeto Django com harness de qualidade e acessibilidade (WCAG 2.2)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "django-stubs[compatible-mypy]>=5.1",
+    "bandit[toml]>=1.8",
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "pytest-cov>=6.0",
+    "pytest-playwright>=0.6",
+    "axe-playwright-python>=0.1.4",
+    "pre-commit>=4.0",
+]
+
+# ---------------------------------------------------------------- Ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*", "node_modules", "staticfiles"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "S",        # flake8-bandit
+    "DJ",       # flake8-django
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "PT",       # pytest-style
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "apps"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------- Mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["migrations/", "node_modules/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+# ---------------------------------------------------------------- Pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py", "*_tests.py"]
+testpaths = ["tests", "apps"]
+addopts = "-ra --strict-markers"
+markers = [
+    "a11y: testes de acessibilidade (Playwright + Axe, WCAG 2.2)",
+]
+
+# ---------------------------------------------------------------- Coverage
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["**/migrations/*", "config/asgi.py", "config/wsgi.py"]
+
+# ---------------------------------------------------------------- Bandit
+[tool.bandit]
+exclude_dirs = ["tests", "node_modules", ".venv"]
+skips = []

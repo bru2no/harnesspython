@@ -1,0 +1,24 @@
+{
+  "name": "meu-projeto-django",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ferramentas de validação front-end e acessibilidade (WCAG 2.2)",
+  "scripts": {
+    "lint:js": "eslint \"apps/**/static/**/*.js\" \"static/**/*.js\" --no-error-on-unmatched-pattern",
+    "lint:css": "stylelint \"apps/**/static/**/*.css\" \"static/**/*.css\" --allow-empty-input",
+    "a11y:pa11y": "pa11y-ci",
+    "a11y:axe": "axe http://localhost:8000 --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa --exit",
+    "a11y": "npm run a11y:pa11y && npm run a11y:axe",
+    "lint": "npm run lint:js && npm run lint:css"
+  },
+  "devDependencies": {
+    "@axe-core/cli": "^4.10.0",
+    "@eslint/js": "^9.15.0",
+    "eslint": "^9.15.0",
+    "globals": "^15.12.0",
+    "pa11y-ci": "^3.1.0",
+    "stylelint": "^16.10.0",
+    "stylelint-config-standard": "^36.0.1",
+    "wait-on": "^8.0.1"
+  }
+}
