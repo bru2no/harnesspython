@@ -1,6 +1,6 @@
 # Instruções para o Claude
 
-Projeto Django (Python 3.12+, Django 6.1) com foco em qualidade de código e
+Projeto Django (Python 3.14 em produção, compatível com 3.12+; Django 6.1) com foco em qualidade de código e
 acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
 
 ## Arquitetura
@@ -22,6 +22,8 @@ acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
 - Evite N+1: use `select_related` / `prefetch_related`.
 - Formulários e validação via `forms.Form`/`ModelForm`; mantenha CSRF habilitado.
 - Textos visíveis ao usuário com `gettext` / `{% translate %}`.
+- Dependências Python só via `uv add` / `uv remove` (nunca `pip install` direto); commit do
+  `pyproject.toml` junto com o `uv.lock`. Não use recursos exclusivos de Python acima do 3.12.
 - Type hints em todas as funções, views e services, compatíveis com `mypy --strict`.
 
 ## Segurança
@@ -59,7 +61,7 @@ acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
 ## Comandos
 
 ```bash
-pip install -e ".[dev]" && npm install && pre-commit install
+uv sync --extra dev && npm install && pre-commit install
 python -m playwright install chromium
 
 ruff check . && ruff format .      # lint e formatação
