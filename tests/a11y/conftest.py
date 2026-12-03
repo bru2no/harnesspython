@@ -9,6 +9,6 @@ os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 
 
 @pytest.fixture
-def base_url(live_server) -> str:  # type: ignore[no-untyped-def]
+def url_base(live_server) -> str:  # type: ignore[no-untyped-def]
     """URL do servidor de testes do Django usada pelo Playwright."""
     return str(live_server.url)

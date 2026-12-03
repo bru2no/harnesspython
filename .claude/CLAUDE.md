@@ -1,6 +1,6 @@
 # Instruções para o Claude
 
-Projeto Django (Python 3.12+, Django 5.2 LTS) com foco em qualidade de código e
+Projeto Django (Python 3.12+, Django 6.1) com foco em qualidade de código e
 acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
 
 ## Arquitetura
@@ -19,23 +19,34 @@ acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
 - Configuração sensível sempre via variável de ambiente (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, ...).
   Nunca commitar segredos.
 - Sempre gerar migrações junto com mudanças de modelo; nunca editar migrações já aplicadas.
-- Use o ORM; evite SQL bruto. Se inevitável, use parâmetros (nunca f-string em SQL).
 - Evite N+1: use `select_related` / `prefetch_related`.
 - Formulários e validação via `forms.Form`/`ModelForm`; mantenha CSRF habilitado.
 - Textos visíveis ao usuário com `gettext` / `{% translate %}`.
-- Type hints em todo código novo (mypy em modo `strict`).
+- Type hints em todas as funções, views e services, compatíveis com `mypy --strict`.
+
+## Segurança
+
+- Nunca usar `mark_safe`, `|safe` ou `{% autoescape off %}` com conteúdo vindo de usuário ou
+  de fonte externa sem sanitizar antes com `nh3` (o `bleach` está descontinuado). Mantenha o
+  autoescape padrão do Django.
+- Nada de SQL montado com f-string ou concatenação; use o ORM ou consultas parametrizadas.
 
 ## Acessibilidade (WCAG 2.2 AA) — obrigatório em todo template
 
 - `<html lang="pt-BR">`, `<title>` único e descritivo por página.
 - Um único `<main>`, um único `<h1>`, hierarquia de títulos sem saltos.
-- Landmarks semânticos (`header`, `nav` com `aria-label`, `main`, `footer`).
+- Landmarks semânticos (`header`, `nav` com `aria-label`, `main`, `footer`). Use `<section>` só
+  quando a seção tiver título ou `aria-label`.
 - Link "Pular para o conteúdo" como primeiro elemento focável (2.4.1).
-- Todo `<img>` com `alt` (vazio se decorativa). Ícones só visuais com `aria-hidden="true"`.
-- Todo campo de formulário com `<label for>` associado; erros ligados via `aria-describedby`
-  e anunciados (`role="alert"` ou região `aria-live`). Indique campos obrigatórios em texto.
+- Imagens informativas com `alt` descritivo; decorativas com `alt=""`. Ícones só visuais com
+  `aria-hidden="true"`.
+- Todo `<input>`, `<select>` e `<textarea>` com `<label for>` associado. Em erro de validação do
+  Django: `aria-invalid="true"` no campo, mensagem ligada via `aria-describedby` e anunciada
+  (`role="alert"` ou região `aria-live`). Indique campos obrigatórios em texto.
 - Contraste mínimo 4.5:1 (texto) e 3:1 (texto grande e componentes de interface).
-- Foco sempre visível e não encoberto por elementos fixos (2.4.7, 2.4.11).
+- Foco sempre visível e não encoberto por elementos fixos (2.4.7, 2.4.11). Nunca remover o
+  `:focus-visible` sem um indicador alternativo com contraste de pelo menos 3:1 e 2px de
+  espessura (regra do projeto, mais rígida que o AA; baseada no 2.4.13, nível AAA).
 - Alvos de clique com no mínimo 24×24 px CSS (2.5.8).
 - Tudo operável por teclado; sem armadilhas de foco; ordem de foco lógica.
 - Alternativa a gestos de arrastar (2.5.7). Não exigir reentrada de dados já informados (3.3.7).
@@ -52,13 +63,20 @@ pip install -e ".[dev]" && npm install && pre-commit install
 python -m playwright install chromium
 
 ruff check . && ruff format .      # lint e formatação
+djhtml templates/ apps/            # indentação dos templates Django
 mypy .                              # tipos
 bandit -c pyproject.toml -r apps config
 pytest -m "not a11y"                # testes unitários
 pytest -m a11y                      # acessibilidade (Playwright + Axe)
-npm run lint                        # ESLint + Stylelint
-npm run a11y                        # Pa11y + axe-cli (requer runserver em :8000)
+npm run lint                        # html-validate + ESLint + Stylelint (com regras a11y)
+npm run a11y                        # Pa11y com runners axe + htmlcs (requer runserver em :8000)
 ```
 
-Antes de dar uma tarefa por concluída: rode ruff, mypy e pytest (incluindo `-m a11y` se mexeu
-em templates, CSS ou JS) e corrija o que falhar.
+## Fluxo de verificação antes de concluir qualquer tarefa
+
+Rode, nesta ordem, e corrija o que falhar antes de dar a tarefa por concluída:
+
+1. `ruff check . && ruff format --check . && djhtml --check templates/ apps/`
+2. `mypy . && bandit -q -c pyproject.toml -r apps config`
+3. `npm run lint` (html-validate em `templates/` e `apps/*/templates/`, ESLint e Stylelint)
+4. `pytest` (inclui os testes de acessibilidade com Playwright + Axe)

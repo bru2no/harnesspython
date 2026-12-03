@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "meu-projeto-django"
 version = "0.1.0"
@@ -5,14 +9,14 @@ description = "Projeto Django com harness de qualidade e acessibilidade (WCAG 2.
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "django>=5.2,<6.0",
+    "django>=6.1,<7.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "ruff>=0.8",
     "mypy>=1.13",
-    "django-stubs[compatible-mypy]>=5.1",
+    "django-stubs[compatible-mypy]>=6.1",
     "bandit[toml]>=1.8",
     "pytest>=8.3",
     "pytest-django>=4.9",
@@ -20,7 +24,11 @@ dev = [
     "pytest-playwright>=0.6",
     "axe-playwright-python>=0.1.4",
     "pre-commit>=4.0",
+    "djhtml>=3.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["config*", "apps*"]
 
 # ---------------------------------------------------------------- Ruff
 [tool.ruff]

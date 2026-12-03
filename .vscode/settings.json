@@ -1,4 +1,5 @@
 {
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
   "editor.formatOnSave": true,
   "editor.rulers": [100],
   "files.trimTrailingWhitespace": true,
@@ -24,5 +25,7 @@
   "python.testing.unittestEnabled": false,
   "mypy-type-checker.importStrategy": "fromEnvironment",
   "ruff.importStrategy": "fromEnvironment",
-  "emmet.includeLanguages": { "django-html": "html" }
+  "emmet.includeLanguages": { "django-html": "html" },
+  "mypy-type-checker.args": ["--config-file=pyproject.toml"],
+  "html-validate.validate": ["html", "django-html"]
 }

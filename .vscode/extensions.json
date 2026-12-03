@@ -1,17 +1,15 @@
 {
   "recommendations": [
+    "anthropic.claude-code",
     "ms-python.python",
-    "ms-python.vscode-pylance",
-    "ms-python.mypy-type-checker",
     "charliermarsh.ruff",
+    "ms-python.mypy-type-checker",
     "batisteo.vscode-django",
-    "dbaeumer.vscode-eslint",
+    "html-validate.vscode-html-validate",
     "stylelint.vscode-stylelint",
+    "dbaeumer.vscode-eslint",
     "deque-systems.vscode-axe-linter",
-    "ms-playwright.playwright",
-    "tamasfe.even-better-toml",
     "redhat.vscode-yaml",
-    "github.vscode-github-actions",
-    "anthropic.claude-code"
+    "github.vscode-github-actions"
   ]
 }

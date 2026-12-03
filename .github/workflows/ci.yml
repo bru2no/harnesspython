@@ -1,9 +1,10 @@
-name: CI
+name: Quality, Security & WCAG 2.2 Gate
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -24,13 +25,15 @@ jobs:
         run: ruff check .
       - name: Ruff (format)
         run: ruff format --check .
+      - name: djhtml (templates)
+        run: djhtml --check templates/ apps/
       - name: Mypy
         run: mypy .
       - name: Bandit
         run: bandit -c pyproject.toml -r apps config
-      - name: Django check
+      - name: Django check (migrações e segurança de produção)
         run: |
-          python manage.py check --deploy --fail-level ERROR
+          python manage.py check --deploy --fail-level WARNING
           python manage.py makemigrations --check --dry-run
         env:
           DJANGO_DEBUG: "false"
@@ -68,9 +71,9 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Playwright + Axe
         run: pytest -m a11y
-      - name: ESLint / Stylelint
+      - name: html-validate / ESLint / Stylelint
         run: npm run lint
-      - name: Pa11y + axe-cli
+      - name: Pa11y (axe + htmlcs)
         run: |
           python manage.py migrate --noinput
           python manage.py runserver 8000 &

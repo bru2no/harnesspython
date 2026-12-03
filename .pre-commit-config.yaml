@@ -1,5 +1,7 @@
 # Instale com: pre-commit install
+# As versões (rev) devem acompanhar as do .venv e do CI. Atualize com: pre-commit autoupdate
 repos:
+  # 1. Verificações básicas de arquivos
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
@@ -12,24 +14,38 @@ repos:
       - id: check-added-large-files
       - id: detect-private-key
 
+  # 2. Python: lint, formatação e regras de segurança (Ruff)
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.4
+    rev: v0.17.6
     hooks:
       - id: ruff
+        name: ruff (lint e segurança)
         args: [--fix]
       - id: ruff-format
+        name: ruff (formatação)
 
+  # 3. Django Templates: indentação
+  - repo: https://github.com/rtts/djhtml
+    rev: "3.0.11"
+    hooks:
+      - id: djhtml
+        name: djhtml (indentação dos templates)
+        files: \.html$
+
+  # 4. Python: análise de segurança
   - repo: https://github.com/PyCQA/bandit
-    rev: 1.8.0
+    rev: 1.9.4
     hooks:
       - id: bandit
+        name: bandit (segurança)
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
 
+  # 5. Python/Django: tipos e integridade do projeto
   - repo: local
     hooks:
       - id: mypy
-        name: mypy
+        name: mypy (Django strict typing)
         entry: mypy
         language: system
         types: [python]
@@ -44,8 +60,29 @@ repos:
         types: [python]
 
       - id: django-migrations
-        name: migrações pendentes
+        name: django (migrações pendentes)
         entry: python manage.py makemigrations --check --dry-run
         language: system
         pass_filenames: false
         types: [python]
+
+  # 6. Front-end: validação HTML/WCAG estática, CSS e JavaScript
+  - repo: local
+    hooks:
+      - id: html-validate-wcag
+        name: html-validate (semântica e WCAG)
+        entry: npx html-validate
+        language: system
+        files: \.html$
+
+      - id: stylelint-css
+        name: stylelint (CSS e acessibilidade)
+        entry: npx stylelint
+        language: system
+        files: \.css$
+
+      - id: eslint-js
+        name: eslint (JavaScript)
+        entry: npx eslint
+        language: system
+        files: \.(js|mjs)$

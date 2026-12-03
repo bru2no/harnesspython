@@ -74,3 +74,21 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---------------------------------------------------------------- Segurança em produção
+# Ativada só com DEBUG=False, para não exigir HTTPS no desenvolvimento local.
+# Validada no CI com: python manage.py check --deploy --fail-level WARNING
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # HSTS: comece com um valor baixo e aumente (ex.: 31536000 = 1 ano) depois de confirmar
+    # que todo o site, inclusive subdomínios, funciona só em HTTPS. É difícil de desfazer.
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # HSTS preload inscreve o domínio na lista embutida dos navegadores (quase irreversível).
+    # É decisão de quem administra o domínio, não do código; por isso o aviso fica silenciado.
+    SILENCED_SYSTEM_CHECKS = ["security.W021"]
+    # Atrás de proxy reverso/balanceador que termina o TLS, defina DJANGO_BEHIND_PROXY=true.
+    if os.environ.get("DJANGO_BEHIND_PROXY", "false").lower() == "true":
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
