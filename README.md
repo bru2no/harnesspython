@@ -4,6 +4,8 @@ Projeto de teste para criação e validação de um *harness* de qualidade em Py
 Claude Code: um conjunto de regras, linters, testes e pipelines que garantem código tipado,
 seguro e acessível conforme a **WCAG 2.2 nível AA**.
 
+> **Chegou agora no time?** Comece pelo [ONBOARDING.md](ONBOARDING.md).
+
 ## Stack
 
 - **Python 3.14** (alvo de produção; compatível com 3.12+) e **Django 6.1**
@@ -20,8 +22,12 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 
 ```
 .
+├── .devcontainer/             # Ambiente pronto para Codespaces e VS Code (Dev Container)
 ├── .claude/CLAUDE.md          # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
-├── .github/workflows/ci.yml   # Pipeline "Quality, Security & WCAG 2.2 Gate"
+├── .github/
+│   ├── workflows/ci.yml       # Pipeline "Quality, Security & WCAG 2.2 Gate"
+│   ├── pull_request_template.md  # Checklist de qualidade, segurança e WCAG de cada PR
+│   └── dependabot.yml         # Atualizações semanais de dependências
 ├── .vscode/                   # Extensões recomendadas e formatação/lint ao salvar
 ├── config/                    # settings, urls, wsgi e asgi
 ├── apps/                      # Aplicações Django (um app por domínio)
@@ -35,10 +41,14 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ├── pyproject.toml             # Dependências e configuração de Ruff, Mypy, Pytest, Coverage e Bandit
 ├── uv.lock                    # Versões exatas de todas as dependências Python
 ├── package.json               # Ferramentas de front-end e acessibilidade
+├── ONBOARDING.md              # Guia para quem chega no time
 └── manage.py
 ```
 
 ## Primeiros passos
+
+O jeito mais rápido é abrir o projeto num **Codespace** ou no **Dev Container** do VS Code:
+o ambiente se instala sozinho. Para instalar na sua máquina:
 
 Pré-requisitos: [uv](https://docs.astral.sh/uv/) (`pip install --user uv`) e Node.js 22+.
 O uv baixa o Python 3.14 se ele não estiver instalado.
