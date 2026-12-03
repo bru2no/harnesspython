@@ -6,13 +6,14 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 
 ## Stack
 
-- **Python 3.12+** e **Django 6.1**
+- **Python 3.14** (alvo de produção; compatível com 3.12+) e **Django 6.1**
 - **Qualidade Python:** Ruff (lint, formatação e regras de segurança), Mypy (`--strict` com
   django-stubs), Bandit
 - **Templates:** djhtml (indentação) e html-validate (semântica e WCAG)
 - **Front-end:** ESLint e Stylelint (com regras de acessibilidade do
   `@double-great/stylelint-a11y`)
 - **Acessibilidade:** Playwright + Axe (pytest) e Pa11y (runners axe e htmlcs)
+- **Dependências:** uv, com versões exatas fixadas no `uv.lock`
 - **Automação:** pre-commit, GitHub Actions e Claude Code (`.claude/CLAUDE.md`)
 
 ## Estrutura
@@ -32,19 +33,20 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ├── eslint.config.mjs          # Regras do ESLint
 ├── .pa11yci                   # URLs e padrão (WCAG2AA) do Pa11y
 ├── pyproject.toml             # Dependências e configuração de Ruff, Mypy, Pytest, Coverage e Bandit
+├── uv.lock                    # Versões exatas de todas as dependências Python
 ├── package.json               # Ferramentas de front-end e acessibilidade
 └── manage.py
 ```
 
 ## Primeiros passos
 
-Pré-requisitos: Python 3.12+ e Node.js 22+.
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) (`pip install --user uv`) e Node.js 22+.
+O uv baixa o Python 3.14 se ele não estiver instalado.
 
 ```bash
-python -m venv .venv
+uv sync --extra dev --python 3.14  # Cria o .venv com as versões exatas do uv.lock
 source .venv/bin/activate          # No Windows: .venv\Scripts\activate
 
-pip install -e ".[dev]"            # Django e ferramentas de desenvolvimento
 npm install                        # Ferramentas de front-end e Pa11y
 python -m playwright install chromium
 pre-commit install                 # Ativa as verificações antes de cada commit
@@ -62,6 +64,17 @@ sudo apt-get install -y libgtk-3-0t64   # exigida pelo Chromium do Pa11y
 
 No Windows, ajuste `python.defaultInterpreterPath` em `.vscode/settings.json` para
 `${workspaceFolder}\.venv\Scripts\python.exe`.
+
+## Dependências e versões
+
+- **Adicionar ou remover um pacote:** `uv add <pacote>` (ou `uv add --optional dev <pacote>`
+  para ferramenta de desenvolvimento) e `uv remove <pacote>`. Os dois atualizam o
+  `pyproject.toml` e o `uv.lock`; faça commit dos dois juntos.
+- **Atualizar as versões:** `uv lock --upgrade` (tudo) ou `uv lock --upgrade-package django`
+  (um pacote), depois `uv sync --extra dev`.
+- **Versão do Python:** o alvo de produção é o 3.14, mas o `pyproject.toml` aceita 3.12+
+  enquanto a versão do servidor não for definida. O CI testa as duas. Quando o servidor for
+  definido, ajuste `requires-python` e a matriz do CI.
 
 ## Variáveis de ambiente
 
@@ -118,11 +131,11 @@ nova, adicione o caminho em `PAGINAS` de `tests/a11y/test_paginas.py` e em `urls
 ## Integração contínua
 
 O workflow `.github/workflows/ci.yml` roda em push e pull request para `main` e `develop`, em
-três jobs:
+três jobs, todos instalando as dependências do `uv.lock` (`uv sync --locked`):
 
 1. **Lint, tipos e segurança:** Ruff, djhtml, Mypy, Bandit, migrações pendentes e
    `manage.py check --deploy --fail-level WARNING`.
-2. **Testes (pytest):** testes unitários com cobertura.
+2. **Testes (pytest):** testes unitários com cobertura, no Python 3.12 e no 3.14.
 3. **Acessibilidade (WCAG 2.2):** Playwright + Axe, html-validate, ESLint, Stylelint e Pa11y.
 
 Os jobs 2 e 3 rodam em paralelo, depois que o job 1 passa.
