@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "ms-python.mypy-type-checker",
+    "batisteo.vscode-django",
+    "html-validate.vscode-html-validate",
+    "stylelint.vscode-stylelint",
+    "dbaeumer.vscode-eslint",
+    "deque-systems.vscode-axe-linter",
+    "redhat.vscode-yaml",
+    "github.vscode-github-actions"
+  ]
+}

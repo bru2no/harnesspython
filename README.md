@@ -1,1 +1,137 @@
-#Projeto de teste para criação e teste de harness em Pyhton/Django com Claude
+# Harness Python/Django
+
+Projeto de teste para criação e validação de um *harness* de qualidade em Python/Django com o
+Claude Code: um conjunto de regras, linters, testes e pipelines que garantem código tipado,
+seguro e acessível conforme a **WCAG 2.2 nível AA**.
+
+## Stack
+
+- **Python 3.12+** e **Django 6.1**
+- **Qualidade Python:** Ruff (lint, formatação e regras de segurança), Mypy (`--strict` com
+  django-stubs), Bandit
+- **Templates:** djhtml (indentação) e html-validate (semântica e WCAG)
+- **Front-end:** ESLint e Stylelint (com regras de acessibilidade do
+  `@double-great/stylelint-a11y`)
+- **Acessibilidade:** Playwright + Axe (pytest) e Pa11y (runners axe e htmlcs)
+- **Automação:** pre-commit, GitHub Actions e Claude Code (`.claude/CLAUDE.md`)
+
+## Estrutura
+
+```
+.
+├── .claude/CLAUDE.md          # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+├── .github/workflows/ci.yml   # Pipeline "Quality, Security & WCAG 2.2 Gate"
+├── .vscode/                   # Extensões recomendadas e formatação/lint ao salvar
+├── config/                    # settings, urls, wsgi e asgi
+├── apps/                      # Aplicações Django (um app por domínio)
+├── templates/                 # Templates globais
+├── tests/a11y/                # Testes de acessibilidade (Playwright + Axe)
+├── .pre-commit-config.yaml    # Verificações locais antes de cada commit
+├── .htmlvalidate.json         # Regras do html-validate (recommended + a11y)
+├── .stylelintrc.json          # Regras do Stylelint (standard + a11y)
+├── eslint.config.mjs          # Regras do ESLint
+├── .pa11yci                   # URLs e padrão (WCAG2AA) do Pa11y
+├── pyproject.toml             # Dependências e configuração de Ruff, Mypy, Pytest, Coverage e Bandit
+├── package.json               # Ferramentas de front-end e acessibilidade
+└── manage.py
+```
+
+## Primeiros passos
+
+Pré-requisitos: Python 3.12+ e Node.js 22+.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # No Windows: .venv\Scripts\activate
+
+pip install -e ".[dev]"            # Django e ferramentas de desenvolvimento
+npm install                        # Ferramentas de front-end e Pa11y
+python -m playwright install chromium
+pre-commit install                 # Ativa as verificações antes de cada commit
+
+python manage.py migrate
+python manage.py runserver         # http://localhost:8000
+```
+
+No Linux (incluindo Codespaces), o Chromium pode precisar de bibliotecas do sistema:
+
+```bash
+sudo playwright install-deps chromium
+sudo apt-get install -y libgtk-3-0t64   # exigida pelo Chromium do Pa11y
+```
+
+No Windows, ajuste `python.defaultInterpreterPath` em `.vscode/settings.json` para
+`${workspaceFolder}\.venv\Scripts\python.exe`.
+
+## Variáveis de ambiente
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | chave insegura de desenvolvimento | **Obrigatória em produção** |
+| `DJANGO_DEBUG` | `true` | Use `false` em produção; ativa as configurações de segurança |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Hosts aceitos, separados por vírgula |
+| `DJANGO_HSTS_SECONDS` | `3600` | Duração do HSTS; aumente para `31536000` (1 ano) após validar o HTTPS |
+| `DJANGO_BEHIND_PROXY` | `false` | Use `true` atrás de proxy reverso que termina o TLS |
+
+Com `DJANGO_DEBUG=false`, o projeto ativa redirecionamento para HTTPS, cookies seguros e HSTS
+(com subdomínios). O HSTS *preload* não é ativado, porque é praticamente irreversível e cabe a
+quem administra o domínio.
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `ruff check . && ruff format .` | Lint e formatação do Python |
+| `djhtml templates/ apps/` | Indentação dos templates Django |
+| `mypy .` | Checagem de tipos (`strict`) |
+| `bandit -c pyproject.toml -r apps config` | Análise de segurança |
+| `pytest -m "not a11y"` | Testes unitários |
+| `pytest -m a11y` | Testes de acessibilidade (Playwright + Axe) |
+| `npm run lint` | html-validate, ESLint e Stylelint |
+| `npm run a11y` | Pa11y (requer `runserver` em `:8000`) |
+| `pre-commit run --all-files` | Todas as verificações do pre-commit |
+
+Antes de concluir uma tarefa, rode o fluxo descrito em `.claude/CLAUDE.md`:
+
+```bash
+ruff check . && ruff format --check . && djhtml --check templates/ apps/
+mypy . && bandit -q -c pyproject.toml -r apps config
+npm run lint
+pytest
+```
+
+## Acessibilidade (WCAG 2.2 AA)
+
+A acessibilidade é verificada em quatro camadas:
+
+1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`).
+2. **No commit:** html-validate, Stylelint e ESLint pelo pre-commit.
+3. **Nos testes:** `tests/a11y/test_paginas.py` abre cada página com Playwright, confirma que a
+   resposta não é um erro HTTP, roda o Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`,
+   `wcag21aa` e `wcag22aa`, e verifica `lang`, `<main>`, `<h1>`, `<title>` e o link
+   "Pular para o conteúdo".
+4. **No CI:** tudo isso mais o Pa11y no servidor rodando.
+
+As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Ao criar uma página
+nova, adicione o caminho em `PAGINAS` de `tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`.
+
+## Integração contínua
+
+O workflow `.github/workflows/ci.yml` roda em push e pull request para `main` e `develop`, em
+três jobs:
+
+1. **Lint, tipos e segurança:** Ruff, djhtml, Mypy, Bandit, migrações pendentes e
+   `manage.py check --deploy --fail-level WARNING`.
+2. **Testes (pytest):** testes unitários com cobertura.
+3. **Acessibilidade (WCAG 2.2):** Playwright + Axe, html-validate, ESLint, Stylelint e Pa11y.
+
+Os jobs 2 e 3 rodam em paralelo, depois que o job 1 passa.
+
+## Novo app
+
+```bash
+python manage.py startapp <nome> apps/<nome>
+```
+
+Em `apps/<nome>/apps.py`, use `name = "apps.<nome>"` e registre o app em `INSTALLED_APPS`.
+Coloque a regra de negócio em `services.py` e mantenha as views finas.
