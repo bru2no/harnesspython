@@ -23,7 +23,12 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ```
 .
 ├── .devcontainer/             # Ambiente pronto para Codespaces e VS Code (Dev Container)
-├── .claude/CLAUDE.md          # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+├── .claude/
+│   ├── CLAUDE.md              # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+│   ├── settings.json          # Permissões e hooks do Claude Code (compartilhados pelo time)
+│   ├── hooks/                 # Formata/valida cada arquivo editado; verifica antes de encerrar
+│   ├── skills/                # /verificar, /nova-pagina, /novo-app
+│   └── agents/revisor-a11y.md # Subagente revisor de acessibilidade
 ├── .github/
 │   ├── workflows/ci.yml       # Pipeline "Quality, Security & WCAG 2.2 Gate"
 │   ├── pull_request_template.md  # Checklist de qualidade, segurança e WCAG de cada PR
@@ -31,7 +36,11 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ├── .vscode/                   # Extensões recomendadas e formatação/lint ao salvar
 ├── config/                    # settings, urls, wsgi e asgi
 ├── apps/                      # Aplicações Django (um app por domínio)
-├── templates/                 # Templates globais
+│   └── core/                  # Navegação ({% link_menu %}) e contexto global ({{ nome_sistema }})
+├── templates/
+│   ├── base.html              # Base de toda página: skip link, landmarks, ajuda/contato
+│   └── django/forms/          # Renderer de formulários acessível (erros e obrigatórios)
+├── static/css/base.css        # Foco visível, skip link, alvos >= 24 px, movimento reduzido
 ├── tests/a11y/                # Testes de acessibilidade (Playwright + Axe)
 ├── .pre-commit-config.yaml    # Verificações locais antes de cada commit
 ├── .htmlvalidate.json         # Regras do html-validate (recommended + a11y)
@@ -50,7 +59,7 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 O jeito mais rápido é abrir o projeto num **Codespace** ou no **Dev Container** do VS Code:
 o ambiente se instala sozinho. Para instalar na sua máquina:
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/) (`pip install --user uv`) e Node.js 22+.
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) (`pip install --user uv==0.13.12`, a versão de `required-version` no `pyproject.toml`) e Node.js 22+.
 O uv baixa o Python 3.14 se ele não estiver instalado.
 
 ```bash
@@ -82,6 +91,11 @@ No Windows, ajuste `python.defaultInterpreterPath` em `.vscode/settings.json` pa
   `pyproject.toml` e o `uv.lock`; faça commit dos dois juntos.
 - **Atualizar as versões:** `uv lock --upgrade` (tudo) ou `uv lock --upgrade-package django`
   (um pacote), depois `uv sync --extra dev`.
+- **Versão do uv:** fixada em `[tool.uv] required-version` no `pyproject.toml`, que o
+  devcontainer e o CI leem; o uv se recusa a rodar em outra versão. Para atualizar, mude o
+  valor e rode `pip install --user uv==<versão>`.
+- **Ferramentas do pre-commit:** ruff, djhtml, bandit e mypy rodam pelo `uv run`, com as
+  versões do `uv.lock`; só os hooks genéricos de `pre-commit-hooks` têm `rev` próprio.
 - **Versão do Python:** o alvo de produção é o 3.14, mas o `pyproject.toml` aceita 3.12+
   enquanto a versão do servidor não for definida. O CI testa as duas. Quando o servidor for
   definido, ajuste `requires-python` e a matriz do CI.
@@ -127,16 +141,31 @@ pytest
 
 A acessibilidade é verificada em quatro camadas:
 
-1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`).
+1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`). Com o
+   Claude Code, o hook `.claude/hooks/pos-edicao.sh` valida cada arquivo que ele edita.
 2. **No commit:** html-validate, Stylelint e ESLint pelo pre-commit.
-3. **Nos testes:** `tests/a11y/test_paginas.py` abre cada página com Playwright, confirma que a
-   resposta não é um erro HTTP, roda o Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`,
-   `wcag21aa` e `wcag22aa`, e verifica `lang`, `<main>`, `<h1>`, `<title>` e o link
-   "Pular para o conteúdo".
-4. **No CI:** tudo isso mais o Pa11y no servidor rodando.
+3. **Nos testes** (`tests/a11y/`, marcador `a11y`), para cada página de `PAGINAS`:
+   - Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` e `wcag22aa`, depois de
+     confirmar que a resposta não é um erro HTTP;
+   - `lang`, um `<main>`, um `<h1>`, títulos sem saltos e `<title>` único entre as páginas;
+   - skip link como primeiro Tab, visível, com foco de 2px ou mais e levando ao `<main>`;
+   - Tab alcançando todos os elementos focáveis, sem armadilha de foco;
+   - html-validate no HTML **renderizado** (pega o que a análise estática dos templates não
+     enxerga).
 
-As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Ao criar uma página
-nova, adicione o caminho em `PAGINAS` de `tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`.
+   `test_formularios.py` valida o renderer de formulários com Axe: `aria-invalid`, descrição
+   acessível (ajuda + erro), `role="alert"` e obrigatórios indicados em texto.
+4. **No CI:** tudo isso mais o Pa11y no servidor rodando. O runner `htmlcs` do Pa11y cobre
+   até a WCAG 2.1 AA; os critérios novos da 2.2 vêm do runner `axe`.
+
+As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Toda página estende
+`templates/base.html`. Ao criar uma página nova, adicione o caminho em `PAGINAS` de
+`tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`; `tests/test_paginas_registradas.py`
+falha se uma rota ficar de fora ou se as duas listas divergirem.
+
+Os fragmentos de `templates/django/forms/` ficam fora do html-validate estático
+(`.htmlvalidateignore`), porque usam tags de template dentro de tags HTML; eles são validados
+renderizados, no pytest.
 
 ## Integração contínua
 
@@ -157,4 +186,5 @@ python manage.py startapp <nome> apps/<nome>
 ```
 
 Em `apps/<nome>/apps.py`, use `name = "apps.<nome>"` e registre o app em `INSTALLED_APPS`.
-Coloque a regra de negócio em `services.py` e mantenha as views finas.
+Coloque a regra de negócio em `services.py` e mantenha as views finas. No Claude Code, a skill
+`/novo-app` faz esses passos, e `/nova-pagina` cria uma página já registrada nos testes.

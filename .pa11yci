@@ -1,11 +1,20 @@
 {
   "defaults": {
     "standard": "WCAG2AA",
-    "runners": ["axe", "htmlcs"],
+    "runners": [
+      "axe",
+      "htmlcs"
+    ],
     "timeout": 30000,
-    "chromeLaunchConfig": { "args": ["--no-sandbox"] }
+    "chromeLaunchConfig": {
+      "args": [
+        "--no-sandbox"
+      ]
+    }
   },
   "urls": [
-    "http://localhost:8000/"
+    "http://localhost:8000/",
+    "http://localhost:8000/ajuda/",
+    "http://localhost:8000/contato/"
   ]
 }

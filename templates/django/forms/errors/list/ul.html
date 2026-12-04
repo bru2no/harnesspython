@@ -1,0 +1,6 @@
+{% comment %}
+  Lista de erros anunciada por leitores de tela. O role="alert" fica num <div> em volta: no
+  próprio <ul> ele apagaria a semântica de lista. O id é o mesmo que o Django referencia no
+  aria-describedby do campo.
+{% endcomment %}
+{% if errors %}<div role="alert"{% if errors.field_id %} id="{{ errors.field_id }}_error"{% endif %}><ul class="{{ error_class }}">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}

@@ -27,6 +27,12 @@ dev = [
     "djhtml>=3.0",
 ]
 
+# ---------------------------------------------------------------- uv
+# Versão única do uv para o time, o devcontainer e o CI (setup-uv lê daqui). O próprio uv se
+# recusa a rodar em outra versão. Para atualizar, mude aqui e rode: pip install --user uv==X
+[tool.uv]
+required-version = "==0.13.12"
+
 [tool.setuptools.packages.find]
 include = ["config*", "apps*"]
 
@@ -48,10 +54,14 @@ select = [
     "SIM",      # simplify
     "C4",       # comprehensions
     "PT",       # pytest-style
+    "INT",      # gettext: sem f-string/format dentro de _() (quebra a tradução)
+    "DTZ",      # datetime sem fuso (o projeto usa USE_TZ = True)
+    "T20",      # print() esquecido
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"apps/**/tests/**" = ["S101"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["config", "apps"]
@@ -67,7 +77,7 @@ plugins = ["mypy_django_plugin.main"]
 exclude = ["migrations/", "node_modules/"]
 
 [[tool.mypy.overrides]]
-module = ["tests.*"]
+module = ["tests.*", "apps.*.tests.*"]
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]

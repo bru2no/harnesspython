@@ -12,7 +12,7 @@ com regras, linters, testes e CI que garantem código tipado, seguro e acessíve
 instala tudo sozinho: uv, Python 3.14, dependências do `uv.lock`, Node, Chromium e o
 pre-commit. Espere a mensagem "Ambiente pronto".
 
-**Opção B — máquina local.** Pré-requisitos: Node.js 22+ e uv (`pip install --user uv`).
+**Opção B — máquina local.** Pré-requisitos: Node.js 22+ e uv (`pip install --user uv==0.13.12`, a versão de `required-version` no `pyproject.toml`).
 
 ```bash
 uv sync --extra dev --python 3.14
@@ -72,6 +72,19 @@ As três regras mais cobradas na revisão:
 
 ## 4. Usando o Claude Code neste projeto
 
+O `.claude/` é versionado e vale para o time inteiro:
+
+- **Hooks:** cada arquivo que o Claude edita é formatado e validado na hora (ruff, djhtml,
+  html-validate, Stylelint, ESLint). Antes de encerrar uma resposta, ele roda lint, tipos,
+  bandit e os testes unitários, e não encerra se algo falhar. Na primeira vez, o Claude Code
+  pede para você aprovar as configurações do projeto.
+- **Skills:** `/verificar` (fluxo completo, incluindo acessibilidade), `/nova-pagina` e
+  `/novo-app`.
+- **Subagente `revisor-a11y`:** peça "use o revisor-a11y no diff atual" ao mexer em
+  templates, CSS ou JS.
+- **Permissões:** os comandos de verificação já estão liberados; ler o `.env` e usar
+  `pip install` estão bloqueados.
+
 - Peça tarefas em linguagem natural, como "crie o app de transparência com uma página
   inicial acessível". O Claude segue o `CLAUDE.md`, inclusive o fluxo de verificação.
 - Peça revisões: "revise este template contra a WCAG 2.2 AA" ou `/code-review`.
@@ -84,7 +97,8 @@ As três regras mais cobradas na revisão:
 
 Este repositório é um **template**. No GitHub, clique em **Use this template → Create a new
 repository**. O projeto novo nasce com toda a estrutura. Depois, ajuste o `name` no
-`pyproject.toml` e no `package.json`, e o título em `templates/home.html`.
+`pyproject.toml` e no `package.json`, e o nome do sistema em `NOME_SISTEMA`
+(`config/settings.py`, ou a variável `DJANGO_NOME_SISTEMA`).
 
 ## 6. Atualizações automáticas
 

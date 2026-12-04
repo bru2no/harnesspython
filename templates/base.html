@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+{% load i18n static navegacao %}
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}{% endblock %} | {{ nome_sistema }}</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <a href="#conteudo" class="skip-link">{% translate "Pular para o conteúdo" %}</a>
+    <header class="cabecalho">
+      <p class="marca">{{ nome_sistema }}</p>
+      <nav aria-label="{% translate 'Principal' %}">
+        <ul class="menu">
+          <li>{% link_menu "home" _("Início") %}</li>
+          {% block menu %}{% endblock %}
+        </ul>
+      </nav>
+    </header>
+    <main id="conteudo" tabindex="-1">
+      {% block conteudo %}{% endblock %}
+    </main>
+    <footer class="rodape">
+      {# Ajuda e contato em posição consistente em todas as páginas (WCAG 3.2.6). #}
+      <nav aria-label="{% translate 'Ajuda e contato' %}">
+        <ul class="menu">
+          <li>{% link_menu "ajuda" _("Ajuda") %}</li>
+          <li>{% link_menu "contato" _("Contato") %}</li>
+        </ul>
+      </nav>
+      <p>&copy; {{ nome_sistema }}</p>
+    </footer>
+  </body>
+</html>

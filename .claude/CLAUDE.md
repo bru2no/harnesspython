@@ -10,7 +10,11 @@ acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
   - Em `apps/<nome>/apps.py`, use `name = "apps.<nome>"` e registre em `INSTALLED_APPS`.
   - Regra de negócio em `services.py`; consultas reutilizáveis em `selectors.py` ou managers.
   - Views finas: validam entrada, chamam serviços, renderizam resposta.
-- `templates/` — templates globais (`base.html`); templates de app em `apps/<nome>/templates/<nome>/`.
+- `templates/` — templates globais; templates de app em `apps/<nome>/templates/<nome>/`.
+  **Toda página estende `base.html`** (blocos `titulo` e `conteudo`), que já traz skip link,
+  landmarks, CSS base e ajuda/contato no rodapé. Formulários usam o renderer do projeto
+  (`templates/django/forms/`), que liga rótulos, erros e obrigatórios; não reimplemente.
+- `static/` — CSS e JS globais (`static/css/base.css`: foco visível, skip link, alvos ≥ 24 px).
 - `tests/` — testes transversais; `tests/a11y/` para acessibilidade. Testes unitários de app
   podem ficar em `apps/<nome>/tests/`.
 
@@ -73,6 +77,16 @@ pytest -m a11y                      # acessibilidade (Playwright + Axe)
 npm run lint                        # html-validate + ESLint + Stylelint (com regras a11y)
 npm run a11y                        # Pa11y com runners axe + htmlcs (requer runserver em :8000)
 ```
+
+## Harness do Claude Code (`.claude/`)
+
+- Hooks (`settings.json`): ao editar um arquivo, `hooks/pos-edicao.sh` formata e valida
+  (ruff, djhtml + html-validate, stylelint, eslint) e devolve o que sobrar; ao encerrar a
+  resposta, `hooks/verificar-ao-parar.sh` roda os passos 1–2 e os testes unitários e
+  bloqueia se algo falhar. Corrija a causa; não contorne os hooks.
+- Skills: `verificar` (fluxo completo abaixo), `nova-pagina`, `novo-app`. Use-as nessas
+  tarefas.
+- Subagente `revisor-a11y`: peça a revisão dele ao mexer em templates, CSS ou JS.
 
 ## Fluxo de verificação antes de concluir qualquer tarefa
 

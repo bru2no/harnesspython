@@ -1,0 +1,4 @@
+# Fragmentos do renderer de formulários do Django: usam tags de template dentro de tags HTML,
+# que o html-validate não entende. O HTML que eles geram é validado renderizado, no pytest
+# (tests/a11y/test_html_renderizado.py).
+templates/django/

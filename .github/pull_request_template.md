@@ -20,7 +20,7 @@
 - [ ] Sem SQL montado com f-string ou concatenação
 
 ### Acessibilidade (WCAG 2.2 AA) — se mexeu em templates, CSS ou JS
-- [ ] Página nova incluída em `PAGINAS` (`tests/a11y/test_paginas.py`) e no `.pa11yci`
+- [ ] Página nova estende `base.html` e está em `PAGINAS` (`tests/a11y/test_paginas.py`) e no `.pa11yci`
 - [ ] Um `<h1>` por página, títulos sem saltos de nível e landmarks semânticos
 - [ ] Campos com `<label>`; erros com `aria-invalid` e `aria-describedby`
 - [ ] Tudo operável por teclado, com foco visível e não encoberto

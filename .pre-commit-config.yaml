@@ -1,5 +1,6 @@
 # Instale com: pre-commit install
-# As versões (rev) devem acompanhar as do .venv e do CI. Atualize com: pre-commit autoupdate
+# Só o bloco 1 vem de repositório externo (atualize com: pre-commit autoupdate). Os demais
+# rodam pelo uv ou pelo npm, com as versões do uv.lock e do package-lock.json.
 repos:
   # 1. Verificações básicas de arquivos
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -14,54 +15,64 @@ repos:
       - id: check-added-large-files
       - id: detect-private-key
 
-  # 2. Python: lint, formatação e regras de segurança (Ruff)
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+  # 2-4. Python e templates: rodam pelo uv, com as versões do uv.lock (as mesmas do CI e do
+  # editor). O Dependabot atualiza o uv.lock; não há `rev` para manter em sincronia.
+  - repo: local
     hooks:
       - id: ruff
         name: ruff (lint e segurança)
-        args: [--fix]
+        entry: uv run --no-sync ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
       - id: ruff-format
         name: ruff (formatação)
+        entry: uv run --no-sync ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
 
-  # 3. Django Templates: indentação
-  - repo: https://github.com/rtts/djhtml
-    rev: "3.0.11"
-    hooks:
       - id: djhtml
         name: djhtml (indentação dos templates)
+        entry: uv run --no-sync djhtml
+        language: system
         files: \.html$
 
-  # 4. Python: análise de segurança
-  - repo: https://github.com/PyCQA/bandit
-    rev: 1.9.4
-    hooks:
       - id: bandit
         name: bandit (segurança)
-        args: [-c, pyproject.toml]
-        additional_dependencies: ["bandit[toml]"]
+        entry: uv run --no-sync bandit -q -c pyproject.toml
+        language: system
+        types: [python]
 
   # 5. Python/Django: tipos e integridade do projeto
+  # Rodam com `uv run --no-sync`, que usa o .venv do projeto (versões do uv.lock) mesmo sem
+  # ambiente ativo: commits pelo VS Code ou por um terminal novo funcionam igual.
   - repo: local
     hooks:
+      # Checa todos os .py rastreados pelo git (o que vai para o commit, já que o pre-commit
+      # esconde o que está fora do índice), e não `mypy .`, que pegaria arquivos novos ainda
+      # fora do commit. Migrações ficam de fora como no pyproject.toml: o `exclude` do mypy
+      # não vale para arquivos passados explicitamente.
       - id: mypy
         name: mypy (Django strict typing)
-        entry: mypy
+        entry: >-
+          bash -c 'git ls-files -z -- "*.py" ":!:**/migrations/**"
+          | xargs -0 uv run --no-sync mypy'
         language: system
         types: [python]
         pass_filenames: false
-        args: [.]
 
       - id: django-check
         name: django check
-        entry: python manage.py check
+        entry: uv run --no-sync python manage.py check
         language: system
         pass_filenames: false
         types: [python]
 
       - id: django-migrations
         name: django (migrações pendentes)
-        entry: python manage.py makemigrations --check --dry-run
+        entry: uv run --no-sync python manage.py makemigrations --check --dry-run
         language: system
         pass_filenames: false
         types: [python]
