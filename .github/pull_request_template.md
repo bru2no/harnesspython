@@ -9,7 +9,7 @@
 ## Checklist
 
 ### Qualidade
-- [ ] Rodei o fluxo de verificação (`ruff`, `djhtml`, `mypy`, `bandit`, `npm run lint`, `pytest`)
+- [ ] Rodei o fluxo de verificação completo (`scripts/verificar.sh`)
 - [ ] Criei ou atualizei testes para o que mudou
 - [ ] Gerei as migrações junto com mudanças de modelo
 - [ ] Dependências novas foram adicionadas com `uv add` / `npm install -D`, com o lock no commit

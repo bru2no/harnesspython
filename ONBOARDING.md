@@ -60,10 +60,7 @@ As três regras mais cobradas na revisão:
 2. Faça a mudança. Para um domínio novo: `python manage.py startapp <nome> apps/<nome>`.
 3. Rode o fluxo de verificação antes de abrir o PR:
    ```bash
-   ruff check . && ruff format --check . && djhtml --check templates/ apps/
-   mypy . && bandit -q -c pyproject.toml -r apps config
-   npm run lint
-   pytest
+   scripts/verificar.sh
    ```
 4. Faça o commit. O pre-commit roda as verificações e **barra o commit** se algo falhar.
 5. Envie a branch e abra o PR para a `main`, preenchendo o checklist.

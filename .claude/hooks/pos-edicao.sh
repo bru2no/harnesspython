@@ -26,9 +26,11 @@ rodar() {  # rodar <comando...>: guarda a saída e marca falha
 
 case "$arquivo" in
   *.py)
-    "$bin/ruff" check --fix --quiet "$arquivo" >/dev/null 2>&1
-    "$bin/ruff" format --quiet "$arquivo" >/dev/null 2>&1
-    rodar "$bin/ruff" check --output-format=concise "$arquivo"
+    # F401/F841 (import ou variável sem uso) não são corrigidos nem cobrados aqui: o Claude
+    # costuma adicionar o import numa edição e usá-lo na seguinte. O hook Stop cobra no fim.
+    "$bin/ruff" check --fix --quiet --force-exclude --extend-unfixable F401,F841 "$arquivo" >/dev/null 2>&1
+    "$bin/ruff" format --quiet --force-exclude "$arquivo" >/dev/null 2>&1
+    rodar "$bin/ruff" check --output-format=concise --force-exclude --extend-ignore F401,F841 "$arquivo"
     ;;
   *.html)
     "$bin/djhtml" "$arquivo" >/dev/null 2>&1
