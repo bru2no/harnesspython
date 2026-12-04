@@ -59,7 +59,7 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 O jeito mais rápido é abrir o projeto num **Codespace** ou no **Dev Container** do VS Code:
 o ambiente se instala sozinho. Para instalar na sua máquina:
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/) (`pip install --user uv`) e Node.js 22+.
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) (`pip install --user uv==0.13.12`, a versão de `required-version` no `pyproject.toml`) e Node.js 22+.
 O uv baixa o Python 3.14 se ele não estiver instalado.
 
 ```bash
@@ -91,6 +91,11 @@ No Windows, ajuste `python.defaultInterpreterPath` em `.vscode/settings.json` pa
   `pyproject.toml` e o `uv.lock`; faça commit dos dois juntos.
 - **Atualizar as versões:** `uv lock --upgrade` (tudo) ou `uv lock --upgrade-package django`
   (um pacote), depois `uv sync --extra dev`.
+- **Versão do uv:** fixada em `[tool.uv] required-version` no `pyproject.toml`, que o
+  devcontainer e o CI leem; o uv se recusa a rodar em outra versão. Para atualizar, mude o
+  valor e rode `pip install --user uv==<versão>`.
+- **Ferramentas do pre-commit:** ruff, djhtml, bandit e mypy rodam pelo `uv run`, com as
+  versões do `uv.lock`; só os hooks genéricos de `pre-commit-hooks` têm `rev` próprio.
 - **Versão do Python:** o alvo de produção é o 3.14, mas o `pyproject.toml` aceita 3.12+
   enquanto a versão do servidor não for definida. O CI testa as duas. Quando o servidor for
   definido, ajuste `requires-python` e a matriz do CI.

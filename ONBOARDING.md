@@ -12,7 +12,7 @@ com regras, linters, testes e CI que garantem código tipado, seguro e acessíve
 instala tudo sozinho: uv, Python 3.14, dependências do `uv.lock`, Node, Chromium e o
 pre-commit. Espere a mensagem "Ambiente pronto".
 
-**Opção B — máquina local.** Pré-requisitos: Node.js 22+ e uv (`pip install --user uv`).
+**Opção B — máquina local.** Pré-requisitos: Node.js 22+ e uv (`pip install --user uv==0.13.12`, a versão de `required-version` no `pyproject.toml`).
 
 ```bash
 uv sync --extra dev --python 3.14

@@ -2,8 +2,9 @@
 # Prepara o ambiente do harness depois que o container é criado.
 set -euo pipefail
 
-echo "==> uv"
-pip install --user --quiet uv
+echo "==> uv (versão de [tool.uv] required-version no pyproject.toml)"
+versao_uv=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["tool"]["uv"]["required-version"])')
+pip install --user --quiet "uv${versao_uv}"
 export PATH="$HOME/.local/bin:$PATH"
 
 echo "==> Dependências Python (uv.lock)"
