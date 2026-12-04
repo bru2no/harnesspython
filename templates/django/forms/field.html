@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}
+  Sobrescreve o template de campo do Django. O Django já põe aria-invalid e aria-describedby
+  (ajuda + erro) no widget; aqui o obrigatório é indicado em texto dentro do rótulo e o
+  help_text não usa |safe (para HTML, use format_html ao definir o help_text).
+{% endcomment %}
+{% if field.use_fieldset %}
+  <fieldset{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+    {% if field.label %}<legend>{{ field.label }}{% if field.field.required %} <span class="obrigatorio">({% translate "obrigatório" %})</span>{% endif %}</legend>{% endif %}
+{% else %}
+  {% if field.label %}<label{% if field.id_for_label %} for="{{ field.id_for_label }}"{% endif %}>{{ field.label }}{% if field.field.required %} <span class="obrigatorio">({% translate "obrigatório" %})</span>{% endif %}</label>{% endif %}
+{% endif %}
+{% if field.help_text %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text }}</div>{% endif %}
+{{ field.errors }}
+{{ field }}{% if field.use_fieldset %}</fieldset>{% endif %}

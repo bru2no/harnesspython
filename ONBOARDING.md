@@ -84,7 +84,8 @@ As três regras mais cobradas na revisão:
 
 Este repositório é um **template**. No GitHub, clique em **Use this template → Create a new
 repository**. O projeto novo nasce com toda a estrutura. Depois, ajuste o `name` no
-`pyproject.toml` e no `package.json`, e o título em `templates/home.html`.
+`pyproject.toml` e no `package.json`, e o nome do sistema em `NOME_SISTEMA`
+(`config/settings.py`, ou a variável `DJANGO_NOME_SISTEMA`).
 
 ## 6. Atualizações automáticas
 

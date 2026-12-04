@@ -10,7 +10,11 @@ acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
   - Em `apps/<nome>/apps.py`, use `name = "apps.<nome>"` e registre em `INSTALLED_APPS`.
   - Regra de negócio em `services.py`; consultas reutilizáveis em `selectors.py` ou managers.
   - Views finas: validam entrada, chamam serviços, renderizam resposta.
-- `templates/` — templates globais (`base.html`); templates de app em `apps/<nome>/templates/<nome>/`.
+- `templates/` — templates globais; templates de app em `apps/<nome>/templates/<nome>/`.
+  **Toda página estende `base.html`** (blocos `titulo` e `conteudo`), que já traz skip link,
+  landmarks, CSS base e ajuda/contato no rodapé. Formulários usam o renderer do projeto
+  (`templates/django/forms/`), que liga rótulos, erros e obrigatórios; não reimplemente.
+- `static/` — CSS e JS globais (`static/css/base.css`: foco visível, skip link, alvos ≥ 24 px).
 - `tests/` — testes transversais; `tests/a11y/` para acessibilidade. Testes unitários de app
   podem ficar em `apps/<nome>/tests/`.
 

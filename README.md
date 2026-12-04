@@ -31,7 +31,11 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ├── .vscode/                   # Extensões recomendadas e formatação/lint ao salvar
 ├── config/                    # settings, urls, wsgi e asgi
 ├── apps/                      # Aplicações Django (um app por domínio)
-├── templates/                 # Templates globais
+│   └── core/                  # Navegação ({% link_menu %}) e contexto global ({{ nome_sistema }})
+├── templates/
+│   ├── base.html              # Base de toda página: skip link, landmarks, ajuda/contato
+│   └── django/forms/          # Renderer de formulários acessível (erros e obrigatórios)
+├── static/css/base.css        # Foco visível, skip link, alvos >= 24 px, movimento reduzido
 ├── tests/a11y/                # Testes de acessibilidade (Playwright + Axe)
 ├── .pre-commit-config.yaml    # Verificações locais antes de cada commit
 ├── .htmlvalidate.json         # Regras do html-validate (recommended + a11y)
@@ -129,14 +133,28 @@ A acessibilidade é verificada em quatro camadas:
 
 1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`).
 2. **No commit:** html-validate, Stylelint e ESLint pelo pre-commit.
-3. **Nos testes:** `tests/a11y/test_paginas.py` abre cada página com Playwright, confirma que a
-   resposta não é um erro HTTP, roda o Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`,
-   `wcag21aa` e `wcag22aa`, e verifica `lang`, `<main>`, `<h1>`, `<title>` e o link
-   "Pular para o conteúdo".
-4. **No CI:** tudo isso mais o Pa11y no servidor rodando.
+3. **Nos testes** (`tests/a11y/`, marcador `a11y`), para cada página de `PAGINAS`:
+   - Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` e `wcag22aa`, depois de
+     confirmar que a resposta não é um erro HTTP;
+   - `lang`, um `<main>`, um `<h1>`, títulos sem saltos e `<title>` único entre as páginas;
+   - skip link como primeiro Tab, visível, com foco de 2px ou mais e levando ao `<main>`;
+   - Tab alcançando todos os elementos focáveis, sem armadilha de foco;
+   - html-validate no HTML **renderizado** (pega o que a análise estática dos templates não
+     enxerga).
 
-As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Ao criar uma página
-nova, adicione o caminho em `PAGINAS` de `tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`.
+   `test_formularios.py` valida o renderer de formulários com Axe: `aria-invalid`, descrição
+   acessível (ajuda + erro), `role="alert"` e obrigatórios indicados em texto.
+4. **No CI:** tudo isso mais o Pa11y no servidor rodando. O runner `htmlcs` do Pa11y cobre
+   até a WCAG 2.1 AA; os critérios novos da 2.2 vêm do runner `axe`.
+
+As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Toda página estende
+`templates/base.html`. Ao criar uma página nova, adicione o caminho em `PAGINAS` de
+`tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`; `tests/test_paginas_registradas.py`
+falha se uma rota ficar de fora ou se as duas listas divergirem.
+
+Os fragmentos de `templates/django/forms/` ficam fora do html-validate estático
+(`.htmlvalidateignore`), porque usam tags de template dentro de tags HTML; eles são validados
+renderizados, no pytest.
 
 ## Integração contínua
 

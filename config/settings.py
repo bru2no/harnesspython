@@ -32,6 +32,9 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_lista("DJANGO_CSRF_TRUSTED_ORIGINS")
 
+# Nome exibido no <title>, no cabeçalho e no rodapé de todas as páginas.
+NOME_SISTEMA = env_str("DJANGO_NOME_SISTEMA", "Meu Projeto Django")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -39,7 +42,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Necessário para o FORM_RENDERER abaixo achar os templates padrão de formulário.
+    "django.forms",
     # Apps locais (em apps/)
+    "apps.core",
 ]
 
 MIDDLEWARE = [
@@ -68,10 +74,16 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # Disponibiliza {{ csp_nonce }} para <script nonce="..."> quando necessário.
                 "django.template.context_processors.csp",
+                # {{ nome_sistema }} em todos os templates.
+                "apps.core.context_processors.sistema",
             ],
         },
     },
 ]
+
+# Formulários renderizados pelos templates do projeto (templates/django/forms/), que
+# complementam o Django com anúncio de erros (role="alert") e obrigatórios em texto.
+FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
 
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -93,9 +105,11 @@ LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Araguaina"
 USE_I18N = True
 USE_TZ = True
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

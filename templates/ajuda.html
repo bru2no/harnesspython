@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block titulo %}{% translate "Ajuda" %}{% endblock %}
+{% block conteudo %}
+  <h1>{% translate "Ajuda" %}</h1>
+  {# Substitua pelo conteúdo real de ajuda do sistema. #}
+  <p>{% translate "Esta página reúne orientações sobre o uso do sistema." %}</p>
+  <h2>{% translate "Acessibilidade" %}</h2>
+  <p>{% translate "O sistema segue a WCAG 2.2 nível AA. Todas as funções podem ser usadas pelo teclado: use Tab para avançar, Shift+Tab para voltar e Enter para ativar links e botões." %}</p>
+  <p>
+    {% url 'contato' as url_contato %}
+    {% blocktranslate %}Encontrou uma barreira de acessibilidade? <a href="{{ url_contato }}">Fale conosco</a>.{% endblocktranslate %}
+  </p>
+{% endblock %}

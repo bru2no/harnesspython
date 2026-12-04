@@ -1,0 +1,164 @@
+/*
+ * CSS base do projeto: tipografia legível, foco visível, skip link e alvos de clique.
+ * Contrastes sobre o fundo branco (#fff):
+ *   --cor-texto  #1b1b1b  16.9:1    --cor-link  #0b4f8a  8.4:1
+ *   --cor-erro   #a4111c   7.4:1    --cor-foco  #0b4f8a  8.4:1 (mínimo do projeto: 3:1)
+ */
+
+:root {
+  --cor-texto: #1b1b1b;
+  --cor-fundo: #fff;
+  --cor-link: #0b4f8a;
+  --cor-erro: #a4111c;
+  --cor-foco: #0b4f8a;
+  --cor-borda: #6b6b6b;
+  --espessura-foco: 3px;
+
+  /* Altura de um eventual cabeçalho fixo; mantém o foco visível ao rolar (WCAG 2.4.11). */
+  --altura-cabecalho-fixo: 0px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-block-start: calc(var(--altura-cabecalho-fixo) + 1rem);
+}
+
+body {
+  margin: 0;
+  color: var(--cor-texto);
+  background-color: var(--cor-fundo);
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--cor-link);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.15em;
+}
+
+a:hover,
+a:focus {
+  text-decoration-thickness: 0.15em;
+}
+
+/* Foco visível: 3px com contraste >= 3:1, mais rígido que o AA (regra do projeto). */
+:focus-visible {
+  outline: var(--espessura-foco) solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Skip link: fora da tela até receber foco (WCAG 2.4.1). */
+.skip-link {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  color: var(--cor-fundo);
+  background-color: var(--cor-link);
+  transform: translateY(-120%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.cabecalho,
+.rodape,
+main {
+  padding-inline: 1rem;
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  border-block-end: 1px solid var(--cor-borda);
+}
+
+.rodape {
+  margin-block-start: 2rem;
+  border-block-start: 1px solid var(--cor-borda);
+}
+
+.marca {
+  margin: 0;
+  font-weight: 700;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Alvos de clique de navegação e controles com folga acima dos 24x24 px (WCAG 2.5.8). */
+.menu a,
+button,
+input[type="submit"],
+input[type="button"],
+input[type="reset"],
+select {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+[aria-current="page"] {
+  font-weight: 700;
+}
+
+/* Formulários (templates em templates/django/forms/). */
+label,
+legend {
+  display: block;
+  font-weight: 600;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  font: inherit;
+  border: 1px solid var(--cor-borda);
+}
+
+.errorlist {
+  margin: 0.25rem 0;
+  padding: 0;
+  color: var(--cor-erro);
+  list-style: none;
+}
+
+[aria-invalid="true"] {
+  border: 2px solid var(--cor-erro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
