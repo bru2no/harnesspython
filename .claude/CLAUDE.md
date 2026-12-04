@@ -78,6 +78,16 @@ npm run lint                        # html-validate + ESLint + Stylelint (com re
 npm run a11y                        # Pa11y com runners axe + htmlcs (requer runserver em :8000)
 ```
 
+## Harness do Claude Code (`.claude/`)
+
+- Hooks (`settings.json`): ao editar um arquivo, `hooks/pos-edicao.sh` formata e valida
+  (ruff, djhtml + html-validate, stylelint, eslint) e devolve o que sobrar; ao encerrar a
+  resposta, `hooks/verificar-ao-parar.sh` roda os passos 1–2 e os testes unitários e
+  bloqueia se algo falhar. Corrija a causa; não contorne os hooks.
+- Skills: `verificar` (fluxo completo abaixo), `nova-pagina`, `novo-app`. Use-as nessas
+  tarefas.
+- Subagente `revisor-a11y`: peça a revisão dele ao mexer em templates, CSS ou JS.
+
 ## Fluxo de verificação antes de concluir qualquer tarefa
 
 Rode, nesta ordem, e corrija o que falhar antes de dar a tarefa por concluída:

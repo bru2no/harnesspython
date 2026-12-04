@@ -17,6 +17,9 @@ echo "==> Chromium do Playwright e bibliotecas do sistema"
 # Exigida pelo Chromium do Pa11y (puppeteer), que o Playwright não instala.
 sudo apt-get install -y -qq libgtk-3-0t64 >/dev/null
 
+echo "==> jq (usado pelos hooks do Claude Code em .claude/hooks)"
+command -v jq >/dev/null || sudo apt-get install -y -qq jq >/dev/null
+
 echo "==> Hooks do pre-commit"
 .venv/bin/pre-commit install
 

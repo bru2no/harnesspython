@@ -72,6 +72,19 @@ As três regras mais cobradas na revisão:
 
 ## 4. Usando o Claude Code neste projeto
 
+O `.claude/` é versionado e vale para o time inteiro:
+
+- **Hooks:** cada arquivo que o Claude edita é formatado e validado na hora (ruff, djhtml,
+  html-validate, Stylelint, ESLint). Antes de encerrar uma resposta, ele roda lint, tipos,
+  bandit e os testes unitários, e não encerra se algo falhar. Na primeira vez, o Claude Code
+  pede para você aprovar as configurações do projeto.
+- **Skills:** `/verificar` (fluxo completo, incluindo acessibilidade), `/nova-pagina` e
+  `/novo-app`.
+- **Subagente `revisor-a11y`:** peça "use o revisor-a11y no diff atual" ao mexer em
+  templates, CSS ou JS.
+- **Permissões:** os comandos de verificação já estão liberados; ler o `.env` e usar
+  `pip install` estão bloqueados.
+
 - Peça tarefas em linguagem natural, como "crie o app de transparência com uma página
   inicial acessível". O Claude segue o `CLAUDE.md`, inclusive o fluxo de verificação.
 - Peça revisões: "revise este template contra a WCAG 2.2 AA" ou `/code-review`.

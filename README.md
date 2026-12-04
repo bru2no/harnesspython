@@ -23,7 +23,12 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ```
 .
 ├── .devcontainer/             # Ambiente pronto para Codespaces e VS Code (Dev Container)
-├── .claude/CLAUDE.md          # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+├── .claude/
+│   ├── CLAUDE.md              # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+│   ├── settings.json          # Permissões e hooks do Claude Code (compartilhados pelo time)
+│   ├── hooks/                 # Formata/valida cada arquivo editado; verifica antes de encerrar
+│   ├── skills/                # /verificar, /nova-pagina, /novo-app
+│   └── agents/revisor-a11y.md # Subagente revisor de acessibilidade
 ├── .github/
 │   ├── workflows/ci.yml       # Pipeline "Quality, Security & WCAG 2.2 Gate"
 │   ├── pull_request_template.md  # Checklist de qualidade, segurança e WCAG de cada PR
@@ -131,7 +136,8 @@ pytest
 
 A acessibilidade é verificada em quatro camadas:
 
-1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`).
+1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`). Com o
+   Claude Code, o hook `.claude/hooks/pos-edicao.sh` valida cada arquivo que ele edita.
 2. **No commit:** html-validate, Stylelint e ESLint pelo pre-commit.
 3. **Nos testes** (`tests/a11y/`, marcador `a11y`), para cada página de `PAGINAS`:
    - Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` e `wcag22aa`, depois de
@@ -175,4 +181,5 @@ python manage.py startapp <nome> apps/<nome>
 ```
 
 Em `apps/<nome>/apps.py`, use `name = "apps.<nome>"` e registre o app em `INSTALLED_APPS`.
-Coloque a regra de negócio em `services.py` e mantenha as views finas.
+Coloque a regra de negócio em `services.py` e mantenha as views finas. No Claude Code, a skill
+`/novo-app` faz esses passos, e `/nova-pagina` cria uma página já registrada nos testes.
