@@ -1,0 +1,30 @@
+# Revisão obrigatória nos arquivos que executam código na máquina de quem trabalha no
+# repositório ou que decidem o que é verificado antes do merge. Vale quando a proteção da
+# branch main exigir "Require review from Code Owners".
+#
+# Atenção: o GitHub não deixa o autor aprovar o próprio PR. Com um único dono, ele não
+# consegue fazer merge dos próprios PRs nesses caminhos. Adicione um segundo revisor ou um
+# time (ex.: @organizacao/harness) antes de ativar a regra.
+
+# Claude Code: hooks rodam comandos de shell em cada sessão; permissões e instruções.
+/.claude/                   @bru2no
+
+# Hooks de commit e fluxo de verificação (também executam comandos localmente).
+/.pre-commit-config.yaml    @bru2no
+/scripts/                   @bru2no
+
+# CI, Dependabot, modelo de PR e este arquivo.
+/.github/                   @bru2no
+
+# Ambiente de desenvolvimento (roda com sudo na criação do container).
+/.devcontainer/             @bru2no
+
+# Configuração das ferramentas de qualidade e das dependências.
+/pyproject.toml             @bru2no
+/uv.lock                    @bru2no
+/package.json               @bru2no
+/package-lock.json          @bru2no
+
+# Segurança de produção.
+/config/settings.py         @bru2no
+/config/env.py              @bru2no

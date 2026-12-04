@@ -25,6 +25,7 @@ dev = [
     "axe-playwright-python>=0.1.4",
     "pre-commit>=4.0",
     "djhtml>=3.0",
+    "pip-audit>=2.10.1",
 ]
 
 # ---------------------------------------------------------------- uv
@@ -101,6 +102,12 @@ markers = [
 [tool.coverage.run]
 source = ["apps", "config"]
 omit = ["**/migrations/*", "config/asgi.py", "config/wsgi.py"]
+
+[tool.coverage.report]
+# Piso de cobertura: o CI falha abaixo dele. Ao subir a cobertura, suba o piso junto.
+fail_under = 90
+show_missing = true
+skip_covered = true
 
 # ---------------------------------------------------------------- Bandit
 [tool.bandit]

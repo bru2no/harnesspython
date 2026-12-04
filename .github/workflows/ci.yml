@@ -2,9 +2,9 @@ name: Quality, Security & WCAG 2.2 Gate
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 # Sem DJANGO_DEBUG=true, as settings exigem DJANGO_SECRET_KEY (padrão seguro). O CI roda
 # como desenvolvimento; o passo "Django check" sobrescreve para validar a produção.
@@ -27,25 +27,50 @@ jobs:
           python-version: "3.14"
           activate-environment: true
           enable-cache: true
-      - name: Instalar dependências (uv.lock)
-        run: uv sync --locked --extra dev
-      - name: Ruff (lint)
-        run: ruff check .
-      - name: Ruff (format)
-        run: ruff format --check .
-      - name: djhtml (templates)
-        run: djhtml --check templates/ apps/
-      - name: Mypy
-        run: mypy .
-      - name: Bandit
-        run: bandit -c pyproject.toml -r apps config
-      - name: Django check (migrações e segurança de produção)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Instalar dependências (uv.lock e package-lock.json)
         run: |
-          python manage.py check --deploy --fail-level WARNING
-          python manage.py makemigrations --check --dry-run
+          uv sync --locked --extra dev
+          npm ci
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      # Os mesmos hooks do commit local, em todos os arquivos: ruff, djhtml, bandit, mypy,
+      # django check, migrações, html-validate, Stylelint, ESLint e os genéricos (inclusive
+      # detect-private-key). Pega também quem commitou sem o pre-commit instalado.
+      - name: Pre-commit (todos os hooks, todos os arquivos)
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: Django check --deploy (segurança de produção)
+        run: python manage.py check --deploy --fail-level WARNING
         env:
           DJANGO_DEBUG: "false"
           DJANGO_SECRET_KEY: ci-${{ github.run_id }}-chave-temporaria-com-comprimento-suficiente-para-o-check
+
+  auditoria:
+    name: Vulnerabilidades em dependências
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version-file: pyproject.toml  # [tool.uv] required-version
+          python-version: "3.14"
+          activate-environment: true
+          enable-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Instalar dependências (uv.lock)
+        run: uv sync --locked --extra dev
+      - name: pip-audit (Python, versões do uv.lock)
+        run: pip-audit --skip-editable --progress-spinner off
+      - name: npm audit (front-end, severidade alta ou crítica)
+        run: npm audit --audit-level=high
 
   testes:
     name: Testes (pytest, Python ${{ matrix.python-version }})
@@ -89,7 +114,17 @@ jobs:
       - run: npm ci
       - run: python -m playwright install --with-deps chromium
       - name: Playwright + Axe
-        run: pytest -m a11y
+        run: >-
+          pytest -m a11y --tracing retain-on-failure --screenshot only-on-failure
+          --output test-results
+      - name: Guardar trace e screenshot das falhas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-falhas
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
       - name: html-validate / ESLint / Stylelint
         run: npm run lint
       - name: Pa11y (axe + htmlcs)

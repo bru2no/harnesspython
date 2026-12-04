@@ -172,15 +172,39 @@ renderizados, no pytest.
 
 ## Integração contínua
 
-O workflow `.github/workflows/ci.yml` roda em push e pull request para `main` e `develop`, em
-três jobs, todos instalando as dependências do `uv.lock` (`uv sync --locked`):
+O workflow `.github/workflows/ci.yml` roda em push e pull request para `main`, em quatro
+jobs, todos instalando as dependências dos locks (`uv sync --locked` e `npm ci`):
 
-1. **Lint, tipos e segurança:** Ruff, djhtml, Mypy, Bandit, migrações pendentes e
+1. **Lint, tipos e segurança:** `pre-commit run --all-files`, com os mesmos hooks do commit
+   local em todos os arquivos (Ruff, djhtml, Bandit, Mypy, `manage.py check`, migrações
+   pendentes, html-validate, Stylelint, ESLint e `detect-private-key`), e
    `manage.py check --deploy --fail-level WARNING`.
-2. **Testes (pytest):** testes unitários com cobertura, no Python 3.12 e no 3.14.
-3. **Acessibilidade (WCAG 2.2):** Playwright + Axe, html-validate, ESLint, Stylelint e Pa11y.
+2. **Vulnerabilidades em dependências:** `pip-audit` nas versões do `uv.lock` e
+   `npm audit --audit-level=high`.
+3. **Testes (pytest):** testes unitários no Python 3.12 e no 3.14, com piso de cobertura
+   (`fail_under` em `[tool.coverage.report]` no `pyproject.toml`).
+4. **Acessibilidade (WCAG 2.2):** Playwright + Axe, html-validate, ESLint, Stylelint e Pa11y.
+   Se um teste falhar, o trace e o screenshot ficam no artefato `playwright-falhas` da
+   execução (abra o trace com `npx playwright show-trace trace.zip`).
 
-Os jobs 2 e 3 rodam em paralelo, depois que o job 1 passa.
+Os jobs 1 e 2 rodam em paralelo; os jobs 3 e 4, depois que o job 1 passa.
+
+### Proteção da `main` e revisão obrigatória
+
+O `.github/CODEOWNERS` marca os arquivos que executam código na máquina de quem trabalha no
+repositório (hooks do Claude Code, pre-commit, `scripts/`, devcontainer) ou que decidem o
+que é verificado (CI, configuração das ferramentas, locks, settings de segurança). Para que
+isso valha, configure em **Settings → Rules → Rulesets** uma regra para a `main` com:
+
+- *Require a pull request before merging*, com *Require review from Code Owners*;
+- *Require status checks to pass*, com os quatro jobs acima;
+- *Block force pushes*.
+
+O GitHub não deixa o autor aprovar o próprio PR: antes de exigir a revisão dos donos, tenha
+pelo menos um segundo revisor (ou um time) no `CODEOWNERS`.
+
+Em **Settings → Advanced Security**, ative também *Secret scanning* e *Push protection*,
+que bloqueiam o push de credenciais conhecidas (gratuito em repositórios públicos).
 
 ## Novo app
 
