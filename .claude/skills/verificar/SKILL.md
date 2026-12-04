@@ -5,33 +5,28 @@ description: Roda o fluxo completo de verificação do projeto (lint, tipos, seg
 
 # Fluxo de verificação
 
-Rode os passos **nesta ordem**, com o ambiente virtual ativo (`source .venv/bin/activate`).
-Ao primeiro passo que falhar, corrija a causa e rode **o mesmo passo de novo** até passar;
-só então siga para o próximo. Não pule passos nem silencie regras para fazê-los passar
-(`noqa`, `type: ignore`, `nosec` só com justificativa no comentário).
+O fluxo está em um script só, o mesmo que o CLAUDE.md, o template de PR e o hook Stop usam:
 
-1. Estilo e templates
-   ```bash
-   ruff check . && ruff format --check . && djhtml --check templates/ apps/
-   ```
-   Se falhar por formatação, rode `ruff format .` e `djhtml templates/ apps/`.
-2. Tipos e segurança
-   ```bash
-   mypy . && bandit -q -c pyproject.toml -r apps config
-   ```
-3. Front-end (html-validate, ESLint, Stylelint com regras de acessibilidade)
-   ```bash
-   npm run lint
-   ```
-4. Testes, incluindo acessibilidade (Playwright + Axe)
-   ```bash
-   pytest
-   ```
-   Se o Chromium não estiver instalado: `python -m playwright install chromium`.
-5. Integridade do Django
-   ```bash
-   python manage.py check && python manage.py makemigrations --check --dry-run
-   ```
+```bash
+scripts/verificar.sh
+```
+
+Ele roda, nesta ordem, parando no primeiro erro:
+
+1. Ruff (lint e formatação) e djhtml
+2. Mypy e Bandit; `manage.py check` e migrações pendentes
+3. `npm run lint` (html-validate, ESLint e Stylelint com regras de acessibilidade)
+4. `pytest` completo, incluindo acessibilidade (Playwright + Axe)
+
+## Quando falhar
+
+Corrija a causa e rode o script de novo, até passar. Não silencie regras para fazê-lo passar
+(`noqa`, `type: ignore` e `nosec` só com justificativa no comentário).
+
+- Formatação: `.venv/bin/ruff format .` e `.venv/bin/djhtml templates/ apps/`.
+- Chromium ausente: `.venv/bin/python -m playwright install chromium`.
+- Para iterar mais rápido num erro de Python, use `scripts/verificar.sh --rapido` (sem Node e
+  sem navegador) e rode o completo no fim.
 
 ## Ao terminar
 

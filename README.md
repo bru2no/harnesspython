@@ -41,6 +41,7 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 │   ├── base.html              # Base de toda página: skip link, landmarks, ajuda/contato
 │   └── django/forms/          # Renderer de formulários acessível (erros e obrigatórios)
 ├── static/css/base.css        # Foco visível, skip link, alvos >= 24 px, movimento reduzido
+├── scripts/verificar.sh       # Fluxo de verificação único (completo ou --rapido)
 ├── tests/a11y/                # Testes de acessibilidade (Playwright + Axe)
 ├── .pre-commit-config.yaml    # Verificações locais antes de cada commit
 ├── .htmlvalidate.json         # Regras do html-validate (recommended + a11y)
@@ -127,15 +128,17 @@ quem administra o domínio.
 | `npm run lint` | html-validate, ESLint e Stylelint |
 | `npm run a11y` | Pa11y (requer `runserver` em `:8000`) |
 | `pre-commit run --all-files` | Todas as verificações do pre-commit |
+| `scripts/verificar.sh [--rapido]` | Fluxo de verificação completo (ou rápido) |
 
-Antes de concluir uma tarefa, rode o fluxo descrito em `.claude/CLAUDE.md`:
+Antes de concluir uma tarefa, rode o fluxo de verificação. É um script só, o mesmo que o
+`CLAUDE.md`, a skill `/verificar`, o template de PR e o hook Stop do Claude Code usam:
 
 ```bash
-ruff check . && ruff format --check . && djhtml --check templates/ apps/
-mypy . && bandit -q -c pyproject.toml -r apps config
-npm run lint
-pytest
+scripts/verificar.sh            # completo (o CI roda o mesmo, mais Pa11y e check --deploy)
+scripts/verificar.sh --rapido   # sem Node e sem navegador: lint, tipos, segurança e unitários
 ```
+
+Ele usa as ferramentas do `.venv`, com ou sem ambiente ativo, e para no primeiro erro.
 
 ## Acessibilidade (WCAG 2.2 AA)
 

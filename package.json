@@ -12,7 +12,6 @@
     "lint": "npm run lint:html && npm run lint:js && npm run lint:css"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
     "@double-great/stylelint-a11y": "^3.8.4",
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
