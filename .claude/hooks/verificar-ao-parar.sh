@@ -1,41 +1,43 @@
 #!/usr/bin/env bash
-# Hook Stop: antes de o Claude encerrar a resposta, roda as verificações rápidas do fluxo
-# (passos 1, 2 e os testes unitários). Se algo falhar, a resposta não termina e o Claude
-# recebe a saída para corrigir. Os testes a11y (Playwright) e o npm run lint ficam no
-# /verificar e no CI, por serem mais lentos.
+# Hook Stop: antes de o Claude encerrar a resposta, roda `scripts/verificar.sh --rapido` se
+# houver mudança em código, templates ou dependências. Os testes a11y (Playwright) e o
+# npm run lint ficam no fluxo completo (/verificar) e no CI, por serem mais lentos.
+#
+# - Falhou: devolve o erro ao Claude (exit 2), que continua e corrige.
+# - Falhou de novo depois da tentativa de correção: avisa a pessoa (systemMessage) e deixa
+#   encerrar, para não entrar em laço.
+# - Passou: guarda o estado do diff em cache; a mesma árvore não é verificada de novo.
 set -uo pipefail
-
-entrada=$(cat)
-# Evita laço infinito: se já bloqueamos uma vez nesta parada, deixa encerrar.
-[[ $(jq -r '.stop_hook_active // false' <<<"$entrada") == "true" ]] && exit 0
 
 raiz="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 cd "$raiz" || exit 0
 
-# Só verifica se há mudanças em código, templates ou configuração de ferramentas.
-git status --porcelain --untracked-files=all \
-  | grep -qE '\.(py|html|css|js|mjs|toml)$' || exit 0
+entrada=$(cat)
+ja_tentou=$(jq -r '.stop_hook_active // false' <<<"$entrada")
 
-bin="$raiz/.venv/bin"
-saida=""
-falhou=0
-rodar() {
-  local out
-  if ! out=$("$@" 2>&1); then
-    saida+=$'\n\n'"\$ ${*#"$bin/"}"$'\n'"$(tail -n 40 <<<"$out")"
-    falhou=1
-  fi
-}
+relevantes=('*.py' '*.html' '*.css' '*.js' '*.mjs' '*.toml' 'uv.lock' 'package*.json')
+[[ -n $(git status --porcelain --untracked-files=all -- "${relevantes[@]}" 2>/dev/null) ]] \
+  || exit 0
 
-rodar "$bin/ruff" check --output-format=concise .
-rodar "$bin/ruff" format --check .
-rodar "$bin/djhtml" --check templates/ apps/
-rodar "$bin/mypy" .
-rodar "$bin/bandit" -q -c pyproject.toml -r apps config
-rodar "$bin/pytest" -q -x -m "not a11y" -p no:cacheprovider
+estado=$(
+  {
+    git diff HEAD -- "${relevantes[@]}"
+    git ls-files -o --exclude-standard -z -- "${relevantes[@]}" | xargs -0 -r sha256sum
+  } | sha256sum | cut -d' ' -f1
+)
+cache="$(git rev-parse --git-dir)/claude-verificacao-ok"
+[[ -f "$cache" && $(<"$cache") == "$estado" ]] && exit 0
 
-if (( falhou )); then
-  echo "O fluxo de verificação falhou; corrija antes de concluir:$saida" >&2
-  exit 2
+if saida=$(scripts/verificar.sh --rapido 2>&1); then
+  printf '%s' "$estado" >"$cache"
+  exit 0
 fi
-exit 0
+
+if [[ "$ja_tentou" == "true" ]]; then
+  jq -n '{systemMessage: "A verificação rápida (scripts/verificar.sh --rapido) ainda falha depois da tentativa de correção. Confira antes de aceitar a mudança."}'
+  exit 0
+fi
+
+printf 'A verificação rápida falhou (scripts/verificar.sh --rapido). Corrija antes de concluir:\n\n%s\n' \
+  "$(tail -n 60 <<<"$saida")" >&2
+exit 2

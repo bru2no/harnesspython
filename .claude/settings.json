@@ -2,6 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
+      "Bash(scripts/verificar.sh)",
+      "Bash(scripts/verificar.sh:*)",
       "Bash(ruff check:*)",
       "Bash(ruff format:*)",
       "Bash(djhtml:*)",
@@ -27,6 +29,10 @@
       "Read(./.env.local)",
       "Read(./.env.production)",
       "Bash(pip install:*)",
+      "Bash(pip3 install:*)",
+      "Bash(python -m pip install:*)",
+      "Bash(python3 -m pip install:*)",
+      "Bash(uv pip install:*)",
       "Bash(git push --force:*)"
     ]
   },
@@ -49,7 +55,8 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verificar-ao-parar.sh",
-            "timeout": 300
+            "timeout": 300,
+            "statusMessage": "Rodando a verificação rápida do projeto..."
           }
         ]
       }

@@ -82,17 +82,19 @@ npm run a11y                        # Pa11y com runners axe + htmlcs (requer run
 
 - Hooks (`settings.json`): ao editar um arquivo, `hooks/pos-edicao.sh` formata e valida
   (ruff, djhtml + html-validate, stylelint, eslint) e devolve o que sobrar; ao encerrar a
-  resposta, `hooks/verificar-ao-parar.sh` roda os passos 1–2 e os testes unitários e
-  bloqueia se algo falhar. Corrija a causa; não contorne os hooks.
+  resposta, `hooks/verificar-ao-parar.sh` roda `scripts/verificar.sh --rapido` e bloqueia
+  se algo falhar. Corrija a causa; não contorne os hooks.
 - Skills: `verificar` (fluxo completo abaixo), `nova-pagina`, `novo-app`. Use-as nessas
   tarefas.
 - Subagente `revisor-a11y`: peça a revisão dele ao mexer em templates, CSS ou JS.
 
 ## Fluxo de verificação antes de concluir qualquer tarefa
 
-Rode, nesta ordem, e corrija o que falhar antes de dar a tarefa por concluída:
+Rode `scripts/verificar.sh` e corrija o que falhar antes de dar a tarefa por concluída. Ele
+executa, nesta ordem e parando no primeiro erro (`--rapido` pula os passos 3 e 4 e roda só
+os testes unitários):
 
 1. `ruff check . && ruff format --check . && djhtml --check templates/ apps/`
-2. `mypy . && bandit -q -c pyproject.toml -r apps config`
+2. `mypy . && bandit -q -c pyproject.toml -r apps config`, `manage.py check` e migrações pendentes
 3. `npm run lint` (html-validate em `templates/` e `apps/*/templates/`, ESLint e Stylelint)
 4. `pytest` (inclui os testes de acessibilidade com Playwright + Axe)
