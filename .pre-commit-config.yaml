@@ -42,26 +42,33 @@ repos:
         additional_dependencies: ["bandit[toml]"]
 
   # 5. Python/Django: tipos e integridade do projeto
+  # Rodam com `uv run --no-sync`, que usa o .venv do projeto (versões do uv.lock) mesmo sem
+  # ambiente ativo: commits pelo VS Code ou por um terminal novo funcionam igual.
   - repo: local
     hooks:
+      # Checa todos os .py rastreados pelo git (o que vai para o commit, já que o pre-commit
+      # esconde o que está fora do índice), e não `mypy .`, que pegaria arquivos novos ainda
+      # fora do commit. Migrações ficam de fora como no pyproject.toml: o `exclude` do mypy
+      # não vale para arquivos passados explicitamente.
       - id: mypy
         name: mypy (Django strict typing)
-        entry: mypy
+        entry: >-
+          bash -c 'git ls-files -z -- "*.py" ":!:**/migrations/**"
+          | xargs -0 uv run --no-sync mypy'
         language: system
         types: [python]
         pass_filenames: false
-        args: [.]
 
       - id: django-check
         name: django check
-        entry: python manage.py check
+        entry: uv run --no-sync python manage.py check
         language: system
         pass_filenames: false
         types: [python]
 
       - id: django-migrations
         name: django (migrações pendentes)
-        entry: python manage.py makemigrations --check --dry-run
+        entry: uv run --no-sync python manage.py makemigrations --check --dry-run
         language: system
         pass_filenames: false
         types: [python]
