@@ -23,7 +23,10 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ```
 .
 ├── .devcontainer/             # Ambiente pronto para Codespaces e VS Code (Dev Container)
-├── .claude/CLAUDE.md          # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+├── .claude/
+│   ├── CLAUDE.md              # Regras de arquitetura, Django, segurança e WCAG 2.2 para o Claude
+│   ├── settings.json          # Hooks (formatação e verificação) e permissões do Claude Code
+│   └── hooks/                 # Scripts chamados pelos hooks
 ├── .github/
 │   ├── workflows/ci.yml       # Pipeline "Quality, Security & WCAG 2.2 Gate"
 │   ├── pull_request_template.md  # Checklist de qualidade, segurança e WCAG de cada PR
@@ -31,10 +34,12 @@ seguro e acessível conforme a **WCAG 2.2 nível AA**.
 ├── .vscode/                   # Extensões recomendadas e formatação/lint ao salvar
 ├── config/                    # settings, urls, wsgi e asgi
 ├── apps/                      # Aplicações Django (um app por domínio)
-├── templates/                 # Templates globais
+├── templates/                 # Templates globais (base.html e páginas que o estendem)
+├── static/css/base.css        # Estilos base: foco visível, skip link, alvos de 24×24 px
+├── scripts/verificar.sh       # Fluxo de verificação único (local, pre-PR e hook do Claude)
 ├── tests/a11y/                # Testes de acessibilidade (Playwright + Axe)
 ├── .pre-commit-config.yaml    # Verificações locais antes de cada commit
-├── .htmlvalidate.json         # Regras do html-validate (recommended + a11y)
+├── .htmlvalidate.json         # Regras do html-validate (aplicadas ao HTML renderizado)
 ├── .stylelintrc.json          # Regras do Stylelint (standard + a11y)
 ├── eslint.config.mjs          # Regras do ESLint
 ├── .pa11yci                   # URLs e padrão (WCAG2AA) do Pa11y
@@ -110,33 +115,36 @@ quem administra o domínio.
 | `bandit -c pyproject.toml -r apps config` | Análise de segurança |
 | `pytest -m "not a11y"` | Testes unitários |
 | `pytest -m a11y` | Testes de acessibilidade (Playwright + Axe) |
-| `npm run lint` | html-validate, ESLint e Stylelint |
+| `npm run lint` | ESLint e Stylelint |
 | `npm run a11y` | Pa11y (requer `runserver` em `:8000`) |
 | `pre-commit run --all-files` | Todas as verificações do pre-commit |
+| `scripts/verificar.sh` | Fluxo de verificação completo (`--rapido`: sem Node e sem navegador) |
 
-Antes de concluir uma tarefa, rode o fluxo descrito em `.claude/CLAUDE.md`:
+Antes de concluir uma tarefa ou abrir um PR, rode o fluxo de verificação:
 
 ```bash
-ruff check . && ruff format --check . && djhtml --check templates/ apps/
-mypy . && bandit -q -c pyproject.toml -r apps config
-npm run lint
-pytest
+scripts/verificar.sh
 ```
+
+Ele roda Ruff, djhtml, Mypy, Bandit, `manage.py check`, migrações pendentes, ESLint, Stylelint
+e todo o `pytest`, nesta ordem, e para no primeiro erro.
 
 ## Acessibilidade (WCAG 2.2 AA)
 
 A acessibilidade é verificada em quatro camadas:
 
 1. **No editor:** extensões do html-validate, Stylelint e axe Linter (`.vscode/`).
-2. **No commit:** html-validate, Stylelint e ESLint pelo pre-commit.
+2. **No commit:** html-validate (sobre o HTML renderizado), Stylelint e ESLint pelo pre-commit.
 3. **Nos testes:** `tests/a11y/test_paginas.py` abre cada página com Playwright, confirma que a
    resposta não é um erro HTTP, roda o Axe com as tags `wcag2a`, `wcag2aa`, `wcag21a`,
    `wcag21aa` e `wcag22aa`, e verifica `lang`, `<main>`, `<h1>`, `<title>` e o link
-   "Pular para o conteúdo".
+   "Pular para o conteúdo" (incluindo o foco visível). O mesmo arquivo renderiza cada página
+   com o cliente de testes do Django e passa o HTML ao html-validate.
 4. **No CI:** tudo isso mais o Pa11y no servidor rodando.
 
-As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Ao criar uma página
-nova, adicione o caminho em `PAGINAS` de `tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`.
+As regras que todo template deve seguir estão em `.claude/CLAUDE.md`. Toda página estende
+`templates/base.html`, que já traz o skip link, os landmarks e o rodapé com ajuda e contato
+em posição fixa (3.2.6). Ao criar uma página nova, adicione o caminho em `PAGINAS` de `tests/a11y/test_paginas.py` e em `urls` do `.pa11yci`.
 
 ## Integração contínua
 
@@ -146,9 +154,27 @@ três jobs, todos instalando as dependências do `uv.lock` (`uv sync --locked`):
 1. **Lint, tipos e segurança:** Ruff, djhtml, Mypy, Bandit, migrações pendentes e
    `manage.py check --deploy --fail-level WARNING`.
 2. **Testes (pytest):** testes unitários com cobertura, no Python 3.12 e no 3.14.
-3. **Acessibilidade (WCAG 2.2):** Playwright + Axe, html-validate, ESLint, Stylelint e Pa11y.
+3. **Acessibilidade (WCAG 2.2):** Playwright + Axe, html-validate (HTML renderizado), ESLint,
+   Stylelint e Pa11y.
 
 Os jobs 2 e 3 rodam em paralelo, depois que o job 1 passa.
+
+## Claude Code
+
+Além do `.claude/CLAUDE.md`, o `.claude/settings.json` configura, para todo o time:
+
+- **Hook `PostToolUse`:** a cada arquivo que o Claude edita, roda `ruff format` e a ordenação de
+  imports (`.py`) ou o `djhtml` (templates).
+- **Hook `Stop`:** antes de o Claude encerrar a resposta, roda `scripts/verificar.sh --rapido` se
+  houver mudança em código, templates ou dependências. Se falhar, o erro volta para o Claude
+  corrigir; se falhar de novo, a pessoa recebe um aviso. Uma árvore já aprovada não é verificada
+  de novo.
+- **Permissões:** libera os comandos do fluxo de verificação e bloqueia `pip install` (use
+  `uv add`) e a leitura de arquivos `.env`.
+
+Os hooks usam `jq` (já instalado no Dev Container). Para ajustes pessoais, use
+`.claude/settings.local.json`, que fica fora do git. Para revisar ou desligar os hooks, use
+`/hooks` no Claude Code.
 
 ## Novo app
 

@@ -51,7 +51,8 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# S603: os testes chamam o html-validate via subprocess, com argumentos fixos.
+"tests/**" = ["S101", "S603"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["config", "apps"]

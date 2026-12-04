@@ -27,5 +27,5 @@
   "ruff.importStrategy": "fromEnvironment",
   "emmet.includeLanguages": { "django-html": "html" },
   "mypy-type-checker.args": ["--config-file=pyproject.toml"],
-  "html-validate.validate": ["html", "django-html"]
+  "html-validate.validate": ["html"]
 }

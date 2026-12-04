@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(scripts/verificar.sh)",
+      "Bash(scripts/verificar.sh *)",
+      "Bash(ruff *)",
+      "Bash(djhtml *)",
+      "Bash(mypy *)",
+      "Bash(bandit *)",
+      "Bash(pytest)",
+      "Bash(pytest *)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint:*)",
+      "Bash(python manage.py check *)",
+      "Bash(python manage.py makemigrations *)",
+      "Bash(python manage.py migrate *)",
+      "Bash(uv sync *)",
+      "Bash(uv lock *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(python -m pip install *)",
+      "Bash(uv pip install *)",
+      "Read(./.env)",
+      "Read(./**/.env)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/formatar.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verificar_ao_parar.sh",
+            "timeout": 300,
+            "statusMessage": "Rodando a verificação rápida do projeto..."
+          }
+        ]
+      }
+    ]
+  }
+}

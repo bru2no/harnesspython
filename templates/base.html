@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+{% load i18n static %}
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Título único por página (WCAG 2.4.2): cada template define o bloco "titulo". #}
+    <title>{% block titulo %}{% endblock %} | {% translate "Meu Projeto Django" %}</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body>
+    {# Primeiro elemento focável da página (WCAG 2.4.1). #}
+    <a href="#conteudo" class="skip-link">{% translate "Pular para o conteúdo" %}</a>
+
+    <header class="cabecalho">
+      <nav aria-label="{% translate 'Principal' %}">
+        <ul class="menu">
+          {% url "home" as url_home %}
+          <li>
+            <a href="{{ url_home }}"{% if request.path == url_home %} aria-current="page"{% endif %}>
+              {% translate "Início" %}
+            </a>
+          </li>
+          {% block menu_extra %}{% endblock %}
+        </ul>
+      </nav>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      {% block conteudo %}{% endblock %}
+    </main>
+
+    <footer class="rodape">
+      {# Ajuda e contato ficam sempre aqui, na mesma posição em todas as páginas (WCAG 3.2.6). #}
+      {% block ajuda %}{% endblock %}
+      <p>&copy; {% translate "Meu Projeto Django" %}</p>
+    </footer>
+  </body>
+</html>

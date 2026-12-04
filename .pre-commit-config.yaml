@@ -1,5 +1,6 @@
 # Instale com: pre-commit install
 # As versões (rev) devem acompanhar as do .venv e do CI. Atualize com: pre-commit autoupdate
+# Os hooks locais usam "uv run", então funcionam sem ativar o .venv (ex.: commit pela IDE).
 repos:
   # 1. Verificações básicas de arquivos
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -46,7 +47,7 @@ repos:
     hooks:
       - id: mypy
         name: mypy (Django strict typing)
-        entry: mypy
+        entry: uv run --frozen --extra dev mypy
         language: system
         types: [python]
         pass_filenames: false
@@ -54,14 +55,14 @@ repos:
 
       - id: django-check
         name: django check
-        entry: python manage.py check
+        entry: uv run --frozen --extra dev python manage.py check
         language: system
         pass_filenames: false
         types: [python]
 
       - id: django-migrations
         name: django (migrações pendentes)
-        entry: python manage.py makemigrations --check --dry-run
+        entry: uv run --frozen --extra dev python manage.py makemigrations --check --dry-run
         language: system
         pass_filenames: false
         types: [python]
@@ -69,11 +70,14 @@ repos:
   # 6. Front-end: validação HTML/WCAG estática, CSS e JavaScript
   - repo: local
     hooks:
+      # Valida o HTML renderizado pelo Django, não o template-fonte: o html-validate não
+      # entende a sintaxe de template e acusaria falsos positivos.
       - id: html-validate-wcag
-        name: html-validate (semântica e WCAG)
-        entry: npx html-validate
+        name: html-validate (HTML renderizado, semântica e WCAG)
+        entry: uv run --frozen --extra dev pytest -q -m a11y -k test_html_renderizado_valido -p no:cacheprovider
         language: system
-        files: \.html$
+        pass_filenames: false
+        files: \.(html|py)$
 
       - id: stylelint-css
         name: stylelint (CSS e acessibilidade)

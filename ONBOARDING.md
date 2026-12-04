@@ -60,10 +60,7 @@ As três regras mais cobradas na revisão:
 2. Faça a mudança. Para um domínio novo: `python manage.py startapp <nome> apps/<nome>`.
 3. Rode o fluxo de verificação antes de abrir o PR:
    ```bash
-   ruff check . && ruff format --check . && djhtml --check templates/ apps/
-   mypy . && bandit -q -c pyproject.toml -r apps config
-   npm run lint
-   pytest
+   scripts/verificar.sh
    ```
 4. Faça o commit. O pre-commit roda as verificações e **barra o commit** se algo falhar.
 5. Envie a branch e abra o PR para a `main`, preenchendo o checklist.
@@ -75,8 +72,11 @@ As três regras mais cobradas na revisão:
 - Peça tarefas em linguagem natural, como "crie o app de transparência com uma página
   inicial acessível". O Claude segue o `CLAUDE.md`, inclusive o fluxo de verificação.
 - Peça revisões: "revise este template contra a WCAG 2.2 AA" ou `/code-review`.
-- Antes de aceitar uma mudança, confira que o Claude rodou o fluxo de verificação e que os
-  testes passaram.
+- O `.claude/settings.json` já formata cada arquivo que o Claude edita e roda a verificação
+  rápida (`scripts/verificar.sh --rapido`) antes de ele encerrar a resposta. Se aparecer o
+  aviso "A verificação rápida ainda falha", não aceite a mudança sem conferir.
+- Antes de abrir o PR, rode o fluxo completo (`scripts/verificar.sh`), que inclui os testes de
+  navegador.
 - Encontrou uma regra que falta ou está errada? Proponha a mudança no `CLAUDE.md` por PR,
   para valer para o time inteiro.
 

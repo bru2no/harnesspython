@@ -10,7 +10,11 @@ acessibilidade **WCAG 2.2 nível AA**. Idioma do projeto: português do Brasil.
   - Em `apps/<nome>/apps.py`, use `name = "apps.<nome>"` e registre em `INSTALLED_APPS`.
   - Regra de negócio em `services.py`; consultas reutilizáveis em `selectors.py` ou managers.
   - Views finas: validam entrada, chamam serviços, renderizam resposta.
-- `templates/` — templates globais (`base.html`); templates de app em `apps/<nome>/templates/<nome>/`.
+- `templates/` — templates globais; templates de app em `apps/<nome>/templates/<nome>/`.
+  Toda página estende `base.html` e preenche os blocos `titulo` e `conteudo` (opcionais:
+  `head_extra`, `menu_extra`, `ajuda`). Não repita skip link, landmarks ou rodapé na página.
+- `static/` — estáticos globais (`css/base.css`); de app em `apps/<nome>/static/<nome>/`.
+- `scripts/verificar.sh` — fluxo de verificação único do projeto.
 - `tests/` — testes transversais; `tests/a11y/` para acessibilidade. Testes unitários de app
   podem ficar em `apps/<nome>/tests/`.
 
@@ -70,15 +74,20 @@ mypy .                              # tipos
 bandit -c pyproject.toml -r apps config
 pytest -m "not a11y"                # testes unitários
 pytest -m a11y                      # acessibilidade (Playwright + Axe)
-npm run lint                        # html-validate + ESLint + Stylelint (com regras a11y)
+npm run lint                        # ESLint + Stylelint (com regras a11y)
 npm run a11y                        # Pa11y com runners axe + htmlcs (requer runserver em :8000)
 ```
 
 ## Fluxo de verificação antes de concluir qualquer tarefa
 
-Rode, nesta ordem, e corrija o que falhar antes de dar a tarefa por concluída:
+Rode `scripts/verificar.sh` e corrija o que falhar antes de dar a tarefa por concluída. Ele roda,
+nesta ordem: Ruff, djhtml, Mypy, Bandit, `manage.py check`, migrações pendentes, ESLint,
+Stylelint e todo o `pytest` (unitários, html-validate sobre o HTML renderizado e acessibilidade
+com Playwright + Axe).
 
-1. `ruff check . && ruff format --check . && djhtml --check templates/ apps/`
-2. `mypy . && bandit -q -c pyproject.toml -r apps config`
-3. `npm run lint` (html-validate em `templates/` e `apps/*/templates/`, ESLint e Stylelint)
-4. `pytest` (inclui os testes de acessibilidade com Playwright + Axe)
+O hook `Stop` (`.claude/settings.json`) já roda `scripts/verificar.sh --rapido` ao fim de cada
+resposta com mudanças; ele não substitui o fluxo completo, que inclui os testes de navegador.
+O hook `PostToolUse` formata cada arquivo editado; não rode formatação manual à toa.
+
+O html-validate roda sobre o HTML renderizado (teste `test_html_renderizado_valido`), não sobre
+os templates-fonte, porque não entende a sintaxe de template do Django.

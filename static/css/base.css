@@ -1,0 +1,118 @@
+/*
+ * Estilos base do projeto (WCAG 2.2 AA).
+ * Cores verificadas sobre o fundo #fff:
+ *   --cor-texto  #1a1a1a  17.4:1 (texto, mínimo 4.5:1)
+ *   --cor-link   #0b4fa8   7.8:1 (texto, mínimo 4.5:1)
+ *   --cor-foco   #0b4fa8   7.8:1 (indicador de foco, mínimo 3:1)
+ *   --cor-borda  #6b6b6b   5.3:1 (componente de interface, mínimo 3:1)
+ */
+
+:root {
+  --cor-fundo: #fff;
+  --cor-texto: #1a1a1a;
+  --cor-link: #0b4fa8;
+  --cor-foco: #0b4fa8;
+  --cor-borda: #6b6b6b;
+  --espessura-foco: 3px;
+  --largura-maxima: 72rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--cor-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+a:hover,
+a:focus {
+  text-decoration-thickness: 2px;
+}
+
+/*
+ * Foco visível em todos os elementos interativos (WCAG 2.4.7). Regra do projeto:
+ * no mínimo 2px de espessura e contraste de 3:1 (baseada no 2.4.13).
+ */
+:focus-visible {
+  outline: var(--espessura-foco) solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Link "Pular para o conteúdo": fora da tela até receber foco (WCAG 2.4.1). */
+.skip-link {
+  position: absolute;
+  inset-block-start: -100vh;
+  inset-inline-start: 0.5rem;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: var(--cor-fundo);
+  color: var(--cor-link);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  inset-block-start: 0.5rem;
+}
+
+.cabecalho,
+main,
+.rodape {
+  max-inline-size: var(--largura-maxima);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.cabecalho {
+  border-block-end: 1px solid var(--cor-borda);
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Alvos de clique com pelo menos 24×24 px (WCAG 2.5.8); aqui, 44 px de altura. */
+.menu a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 0.5rem;
+}
+
+.menu a[aria-current="page"] {
+  font-weight: 700;
+}
+
+.rodape {
+  margin-block-start: 3rem;
+  border-block-start: 1px solid var(--cor-borda);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
