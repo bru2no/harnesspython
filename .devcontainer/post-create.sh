@@ -20,6 +20,9 @@ sudo apt-get install -y -qq libgtk-3-0t64 >/dev/null
 echo "==> Hooks do pre-commit"
 .venv/bin/pre-commit install
 
+echo "==> Variáveis de ambiente de desenvolvimento (.env)"
+[[ -f .env ]] || cp .env.example .env
+
 echo "==> Banco de desenvolvimento"
 .venv/bin/python manage.py migrate --noinput
 

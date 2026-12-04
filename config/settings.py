@@ -1,15 +1,36 @@
-"""Configurações do projeto Django."""
+"""Configurações do projeto Django.
 
-import os
+Toda configuração sensível vem de variável de ambiente (veja `.env.example` e o README).
+O padrão é sempre o seguro: sem `DJANGO_DEBUG=true`, o projeto roda em modo de produção e
+exige `DJANGO_SECRET_KEY`.
+"""
+
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
+
+from config.env import carregar_arquivo_env, env_bool, env_int, env_lista, env_str
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-somente-para-desenvolvimento")
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
-ALLOWED_HOSTS = [
-    h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h
-]
+# `.env` só para desenvolvimento; variáveis já definidas no ambiente têm prioridade.
+carregar_arquivo_env(Path(env_str("DJANGO_ENV_FILE", str(BASE_DIR / ".env"))))
+
+DEBUG = env_bool("DJANGO_DEBUG", padrao=False)
+
+SECRET_KEY = env_str("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        msg = (
+            "Defina DJANGO_SECRET_KEY. Em produção ela é obrigatória; no desenvolvimento, "
+            "copie .env.example para .env (ele define DJANGO_DEBUG=true)."
+        )
+        raise ImproperlyConfigured(msg)
+    SECRET_KEY = "django-insecure-somente-para-desenvolvimento"  # noqa: S105  # nosec B105
+
+ALLOWED_HOSTS = env_lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = env_lista("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -23,6 +44,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -44,6 +66,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # Disponibiliza {{ csp_nonce }} para <script nonce="..."> quando necessário.
+                "django.template.context_processors.csp",
             ],
         },
     },
@@ -75,6 +99,42 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# ---------------------------------------------------------------- Content Security Policy
+# Ativa também no desenvolvimento, para que uma violação apareça antes de chegar à produção.
+# Nada de 'unsafe-inline': estilos ficam em arquivos .css (o html-validate já proíbe o atributo
+# style) e scripts em arquivos .js. Se um <script> inline for inevitável, use
+# <script nonce="{{ csp_nonce }}">.
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF, CSP.NONCE],
+    "style-src": [CSP.SELF],
+    "img-src": [CSP.SELF, "data:"],
+    "font-src": [CSP.SELF],
+    "connect-src": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
+
+# ---------------------------------------------------------------- Logging
+# Tudo vai para o console (stdout/stderr), que o servidor de aplicação ou o orquestrador
+# coleta. Erros de requisição (HTTP 500) são sempre registrados.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "padrao": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "padrao"},
+    },
+    "root": {"handlers": ["console"], "level": env_str("DJANGO_LOG_LEVEL", "INFO")},
+    "loggers": {
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+    },
+}
+
 # ---------------------------------------------------------------- Segurança em produção
 # Ativada só com DEBUG=False, para não exigir HTTPS no desenvolvimento local.
 # Validada no CI com: python manage.py check --deploy --fail-level WARNING
@@ -84,11 +144,11 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     # HSTS: comece com um valor baixo e aumente (ex.: 31536000 = 1 ano) depois de confirmar
     # que todo o site, inclusive subdomínios, funciona só em HTTPS. É difícil de desfazer.
-    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_SECONDS = env_int("DJANGO_HSTS_SECONDS", 3600)
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     # HSTS preload inscreve o domínio na lista embutida dos navegadores (quase irreversível).
     # É decisão de quem administra o domínio, não do código; por isso o aviso fica silenciado.
     SILENCED_SYSTEM_CHECKS = ["security.W021"]
     # Atrás de proxy reverso/balanceador que termina o TLS, defina DJANGO_BEHIND_PROXY=true.
-    if os.environ.get("DJANGO_BEHIND_PROXY", "false").lower() == "true":
+    if env_bool("DJANGO_BEHIND_PROXY"):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

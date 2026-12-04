@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main, develop]
 
+# Sem DJANGO_DEBUG=true, as settings exigem DJANGO_SECRET_KEY (padrão seguro). O CI roda
+# como desenvolvimento; o passo "Django check" sobrescreve para validar a produção.
+env:
+  DJANGO_DEBUG: "true"
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
